@@ -1,9 +1,6 @@
 # Spec 004 — CLI commands
 
-Status: Ready · Phase: P3 · Created: 2026-12-14
-
-<!-- Ready: the spec round is done and its questions are answered (D-010, D-011). plan.md and tasks.md are still
-stubs; the plan and tasks rounds (AGENTS.md, step 2) write them. -->
+Status: In progress · Phase: P3 · Created: 2026-12-14
 
 ## Summary
 
