@@ -1,0 +1,46 @@
+# The backend's checks on every pull request and on pushes to the default branch: backend/check.sh (gofmt, go mod
+# verify, go vet, staticcheck, build, go test -race) with the Go version in backend/go.mod. Branch protection requires
+# this job (.github/required-checks).
+name: backend
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Checks and tests
+        run: backend/check.sh
+
+      # Coverage is a report, not a gate.
+      - name: Coverage
+        working-directory: backend
+        run: |
+          {
+            echo '### Backend coverage'
+            echo '```'
+            go tool cover -func=coverage.out | tail -n 1
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

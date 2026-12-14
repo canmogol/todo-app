@@ -1,0 +1,6 @@
+# ruff checks scripts/ in CI (the common job). Line length matches the docs' 120 columns.
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "RUF"]

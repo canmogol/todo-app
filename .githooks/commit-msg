@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git commit-msg hook: runs the project's guard rules (scripts/guard.py next to this folder). Turn the hooks on once per
+# clone: git config core.hooksPath .githooks
+exec python3 -I "$(dirname "$0")/../scripts/guard.py" commit-msg "$@"
