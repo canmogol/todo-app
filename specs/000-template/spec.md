@@ -2,7 +2,7 @@
 
 Status: Draft · Phase: P<N> · Created: <YYYY-MM-DD>
 
-<!-- Copy this folder to specs/NNN-<slug>/ and replace every <...>. Status: Draft, In progress or Done. -->
+<!-- Copy this folder to specs/NNN-<slug>/ and replace every <...>. Status: Draft (spec round), Ready (questions answered, no plan yet), In progress or Done. -->
 
 ## Summary
 

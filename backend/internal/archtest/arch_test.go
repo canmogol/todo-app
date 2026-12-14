@@ -29,8 +29,9 @@ var rules = []rule{
 	{"net/http", set("Get", "Head", "Post", "PostForm", "NewRequest", "NewRequestWithContext", "Client",
 		"DefaultClient", "Transport", "DefaultTransport"), "internal/outbound", "outbound HTTP has one owner"},
 	{"net", set("Dial", "DialTimeout", "Dialer"), "internal/outbound", "outbound connections have one owner"},
-	{"backend/internal/store", set("Memory", "NewMemory"), "cmd/server",
+	{"backend/internal/store", set("Memory", "NewMemory", "NewSaved"), "cmd/server",
 		"the handlers reach the to-dos only through the store.Store interface; main picks the implementation"},
+	{"backend/internal/filestore", nil, "cmd/server", "main opens the data file; the handlers see only store.Store"},
 }
 
 // ban: files under in must not import any of these packages.
@@ -41,8 +42,10 @@ type ban struct {
 }
 
 var bans = []ban{
-	{"internal/store", []string{"net", "net/http", "encoding/json", "backend/internal/api"},
-		"the store knows nothing of HTTP or JSON, so another store can replace it"},
+	{"internal/store", []string{"net", "net/http", "encoding/json", "os", "backend/internal/api",
+		"backend/internal/filestore"}, "the store knows nothing of HTTP, JSON or files, so another store can replace it"},
+	{"internal/filestore", []string{"net", "net/http", "backend/internal/api"},
+		"the data file knows nothing of HTTP"},
 }
 
 func set(names ...string) map[string]bool {
@@ -164,6 +167,21 @@ func TestTheStoreRulesCatchAViolation(t *testing.T) {
 	}
 	if got := check(t, handler, "cmd/server/main.go"); len(got) != 0 {
 		t.Fatalf("cmd/server may pick the store: %v", got)
+	}
+	opener := filepath.Join(dir, "open.go")
+	src = "package api\n\nimport \"backend/internal/filestore\"\n\nvar _ = filestore.Open\n"
+	if err := os.WriteFile(opener, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(t, opener, "internal/api/open.go"); len(got) != 1 {
+		t.Fatalf("want 1 problem (filestore outside cmd/server), got %v", got)
+	}
+	inFilestore := filepath.Join(dir, "file.go")
+	if err := os.WriteFile(inFilestore, []byte("package filestore\n\nimport _ \"net/http\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(t, inFilestore, "internal/filestore/file.go"); len(got) != 1 {
+		t.Fatalf("want the net/http problem in internal/filestore, got %v", got)
 	}
 	inStore := filepath.Join(dir, "store.go")
 	if err := os.WriteFile(inStore, []byte("package store\n\nimport _ \"net/http\"\n"), 0o600); err != nil {

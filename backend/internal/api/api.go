@@ -1,13 +1,17 @@
 // Package api is the HTTP API: the to-do routes under /api/todos and GET /health, all answering JSON, with one error
-// shape and CORS for the allowed browser origins (spec 002). It reaches the to-dos only through store.Store.
+// shape and CORS for the allowed browser origins (spec 002), for requests whose Host is allowed (spec 005). It
+// reaches the to-dos only through store.Store.
 package api
 
 import (
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
+	"net/netip"
 	"path"
 	"strconv"
+	"strings"
 	"time"
 
 	"backend/internal/config"
@@ -19,6 +23,9 @@ type Options struct {
 	Store          store.Store
 	Limits         config.Limits
 	AllowedOrigins []string
+	// AllowedHosts are the names and addresses a request's Host may name (config.Config.AllowedHosts); none allows
+	// no request.
+	AllowedHosts []string
 }
 
 // todoJSON is a Todo as the contract writes it.
@@ -47,7 +54,42 @@ func New(o Options) http.Handler {
 	for _, origin := range o.AllowedOrigins {
 		allowed[origin] = true
 	}
-	return cors(allowed, clean(mux))
+	hosts := map[string]bool{}
+	for _, h := range o.AllowedHosts {
+		hosts[hostName(h)] = true
+	}
+	return checkHost(hosts, cors(allowed, clean(mux)))
+}
+
+// checkHost answers 421 host_not_allowed to a request whose Host isn't in allowed, before anything else, against DNS
+// rebinding: a hostile page whose own name resolves to this machine sends its name, not one of ours (spec 005).
+func checkHost(allowed map[string]bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := hostName(r.Host); h == "" || !allowed[h] {
+			writeError(w, http.StatusMisdirectedRequest, apiError{Code: "host_not_allowed",
+				Message: "This server doesn't answer for that host name; see ALLOWED_HOSTS."})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// hostName is a Host header's name or address without the port, in lower case, an IP address as netip prints it;
+// empty for one with a zone.
+func hostName(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	} else if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = host[1 : len(host)-1]
+	}
+	host = strings.ToLower(host)
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if addr.Zone() != "" {
+			return ""
+		}
+		return addr.String()
+	}
+	return host
 }
 
 type handler struct {
@@ -86,7 +128,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, apiError{Code: "internal", Message: "The server failed."})
+		h.storeError(w, err)
 		return
 	}
 	w.Header().Set("Location", "/api/todos/"+todo.ID)
@@ -124,6 +166,11 @@ func (h *handler) delete(w http.ResponseWriter, r *http.Request) {
 func (h *handler) storeError(w http.ResponseWriter, err error) {
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, apiError{Code: "not_found", Message: "There is no to-do with that id."})
+		return
+	}
+	if errors.Is(err, store.ErrNotSaved) {
+		writeError(w, http.StatusInternalServerError, apiError{Code: "internal",
+			Message: "The server could not save the change; nothing changed."})
 		return
 	}
 	writeError(w, http.StatusInternalServerError, apiError{Code: "internal", Message: "The server failed."})

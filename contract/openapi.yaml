@@ -13,7 +13,8 @@ info:
     Create, list, complete and delete to-dos. Single user, no authentication: the server listens on 127.0.0.1:8080 by
     default (D-007). Every error has one shape (Error). An unknown path is 404 not_found and a method a path doesn't
     take is 405 method_not_allowed with an Allow header, both in that shape. Browsers in ALLOWED_ORIGINS get CORS
-    headers (D-009).
+    headers (D-009). A request whose Host header names a host outside ALLOWED_HOSTS (default the loopback names) is
+    421 host_not_allowed on every path, against DNS rebinding (spec 005); listed here under GET /api/todos.
 servers:
   - url: http://127.0.0.1:8080
 paths:
@@ -51,6 +52,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Todo"
+        "421":
+          $ref: "#/components/responses/HostNotAllowed"
     post:
       operationId: createTodo
       summary: Add a to-do; its title is trimmed.
@@ -191,6 +194,7 @@ components:
                 - not_found
                 - method_not_allowed
                 - limit_reached
+                - host_not_allowed
             message:
               type: string
               description: Text for a person; show it as text.
@@ -198,6 +202,12 @@ components:
               type: string
               description: The input field at fault, when there is one.
   responses:
+    HostNotAllowed:
+      description: The Host header names a host outside ALLOWED_HOSTS (host_not_allowed); every path answers so.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     BadRequest:
       description: The body isn't one JSON object (invalid_json), has a field the request doesn't take (unknown_field) or a field with a bad value (invalid_field).
       content:

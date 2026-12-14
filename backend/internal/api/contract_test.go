@@ -76,14 +76,21 @@ func loadExamples(t *testing.T) map[string]example {
 func TestContractExamples(t *testing.T) {
 	for name, ex := range loadExamples(t) {
 		t.Run(name, func(t *testing.T) {
-			cfg, err := config.Load(func(k string) string { return ex.Settings[k] })
+			// The example's settings, the rest unset (defaults); the to-dos stay in memory.
+			cfg, err := config.Load(func(k string) (string, bool) {
+				if k == "DATA_FILE" {
+					return config.NoDataFile, true
+				}
+				v, ok := ex.Settings[k]
+				return v, ok
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
 			now := func() time.Time { return time.Date(2026, 12, 14, 10, 30, 0, 123, time.UTC) }
 			// A real HTTP server on a loopback port, so the answers are what a client gets on the wire.
 			server := httptest.NewServer(New(Options{Store: store.NewMemory(cfg.Limits.MaxTodos, now),
-				Limits: cfg.Limits, AllowedOrigins: cfg.AllowedOrigins}))
+				Limits: cfg.Limits, AllowedOrigins: cfg.AllowedOrigins, AllowedHosts: cfg.AllowedHosts}))
 			defer server.Close()
 			ids := map[string]string{} // example id -> id the server gave
 			for i, s := range ex.Steps {
@@ -107,6 +114,10 @@ func replay(t *testing.T, server *httptest.Server, n int, s step, ids map[string
 		t.Fatal(err)
 	}
 	for k, v := range s.Request.Headers {
+		if http.CanonicalHeaderKey(k) == "Host" {
+			req.Host = v // Go sends req.Host, never a Host in req.Header
+			continue
+		}
 		req.Header.Set(k, v)
 	}
 	res, err := server.Client().Do(req)

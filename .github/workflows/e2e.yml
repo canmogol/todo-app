@@ -1,0 +1,78 @@
+# The end-to-end check on every pull request (spec 005): scripts/e2e.sh builds the backend, the CLI and the page from
+# this commit and runs frontend/system/ with Playwright: the page, the CLI and the backend on one list, across a
+# restart of the backend, each with its default settings. Branch protection requires this job
+# (.github/required-checks).
+name: e2e
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/backend-setup
+
+      - uses: ./.github/actions/cli-setup
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # .npmrc sets ignore-scripts: no install script of any dependency runs. Installed here for Playwright's CLI;
+      # scripts/e2e.sh runs npm ci again, which is quick with the cache.
+      - name: npm ci
+        working-directory: frontend
+        run: npm ci
+
+      - name: Playwright version
+        id: playwright
+        working-directory: frontend
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        working-directory: frontend
+        run: npx playwright install-deps chromium
+
+      - name: The page, the CLI and the backend together
+        run: scripts/e2e.sh
+
+      - name: Upload the end-to-end report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-system
+          path: |
+            frontend/playwright-report-system/
+            frontend/test-results-system/
+          retention-days: 14

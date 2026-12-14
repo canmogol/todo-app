@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs a built binary against the real backend: builds it from ../backend, starts it on 127.0.0.1 on a free port with
-# MAX_TODOS=2, and runs every command in text and JSON, then the API's refusals (limit_reached, not_found,
+# MAX_TODOS=2 and its data file in a temporary folder, and runs every command in text and JSON, then the API's refusals (limit_reached, not_found,
 # invalid_field), each with its exit code. Nothing leaves the machine.
 # Usage: scripts/smoke-backend.sh BIN
 set -eu
@@ -27,7 +27,8 @@ go -C "$backend" build -o "$work/server" ./cmd/server
 start() {
   port=$(awk -v seed="$$$(date +%N 2>/dev/null || echo 0)" 'BEGIN { srand(seed); print 20000 + int(rand() * 40000) }')
   url="http://127.0.0.1:$port"
-  HOST=127.0.0.1 PORT=$port MAX_TODOS=2 "$work/server" >"$work/server.log" 2>&1 &
+  rm -f "$work/todos.json"
+  HOST=127.0.0.1 PORT=$port MAX_TODOS=2 DATA_FILE="$work/todos.json" "$work/server" >"$work/server.log" 2>&1 &
   pid=$!
   tries=0
   while [ $tries -lt 100 ]; do

@@ -110,3 +110,83 @@ func TestConcurrentUse(t *testing.T) {
 		t.Errorf("listed %d, want %d", len(seen), want)
 	}
 }
+
+// AC-02: a saved store hands every change to save before it counts, and drops a change save refuses.
+func TestSavedStore(t *testing.T) {
+	var saved []State
+	fail := false
+	start := State{Last: 7, Items: []Todo{{ID: "3", Title: "c", CreatedAt: clock()}}}
+	m, err := NewSaved(3, clock, start, func(s State) error {
+		if fail {
+			return errors.New("disk full")
+		}
+		saved = append(saved, s)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start.Items[0].Title = "changed"
+	if m.List()[0].Title != "c" {
+		t.Fatal("NewSaved kept the caller's slice")
+	}
+	a, err := m.Create("a")
+	if err != nil || a.ID != "8" {
+		t.Fatalf("%+v %v: the next id follows Last", a, err)
+	}
+	if _, err := m.SetDone("3", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Delete("8"); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 3 || saved[0].Last != 8 || len(saved[0].Items) != 2 || !saved[1].Items[0].Done ||
+		len(saved[2].Items) != 1 {
+		t.Fatalf("saves %+v", saved)
+	}
+	before := m.List()
+	fail = true
+	if _, err := m.Create("x"); !errors.Is(err, ErrNotSaved) {
+		t.Fatal(err)
+	}
+	if _, err := m.SetDone("3", false); !errors.Is(err, ErrNotSaved) {
+		t.Fatal(err)
+	}
+	if err := m.Delete("3"); !errors.Is(err, ErrNotSaved) {
+		t.Fatal(err)
+	}
+	if got := m.List(); len(got) != 1 || got[0] != before[0] {
+		t.Fatalf("a refused save changed the list: %+v", got)
+	}
+	fail = false
+	if b, _ := m.Create("b"); b.ID != "9" {
+		t.Fatalf("a refused create used up an id or reused one: %+v", b)
+	}
+}
+
+func TestNewSavedRefusesABadState(t *testing.T) {
+	todo := func(id string) Todo { return Todo{ID: id, Title: "t", CreatedAt: clock()} }
+	for name, s := range map[string]State{
+		"too many":   {Last: 3, Items: []Todo{todo("1"), todo("2"), todo("3")}},
+		"duplicate":  {Last: 2, Items: []Todo{todo("1"), todo("1")}},
+		"past last":  {Last: 1, Items: []Todo{todo("2")}},
+		"zero":       {Last: 1, Items: []Todo{todo("0")}},
+		"not number": {Last: 1, Items: []Todo{todo("a")}},
+		"leading 0":  {Last: 10, Items: []Todo{todo("01")}},
+	} {
+		if _, err := NewSaved(2, clock, s, nil); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestValidTitle(t *testing.T) {
+	for title, want := range map[string]bool{
+		"Buy m": true, "é": true, "": false, " a": false, "a ": false, "abcdef": false, "a\x1b[2J": false,
+		"a\u202eb": false, "a\u2028b": false, "\xff": false, "a\tb": false,
+	} {
+		if got := ValidTitle(title, 5); got != want {
+			t.Errorf("%q: %v, want %v", title, got, want)
+		}
+	}
+}

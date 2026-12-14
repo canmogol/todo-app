@@ -1,0 +1,27 @@
+{
+  "description": "A Host header outside ALLOWED_HOSTS (default the loopback names) is 421 host_not_allowed on any path, before anything else: a page on a rebinding host name gets nothing.",
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos",
+        "headers": {
+          "Host": "rebind.example.invalid:8080"
+        }
+      },
+      "response": {
+        "status": 421,
+        "headers": {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": null
+        },
+        "body": {
+          "error": {
+            "code": "host_not_allowed",
+            "message": "This server doesn't answer for that host name; see ALLOWED_HOSTS."
+          }
+        }
+      }
+    }
+  ]
+}

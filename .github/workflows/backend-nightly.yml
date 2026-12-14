@@ -32,10 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+      - uses: ./.github/actions/backend-setup
 
       - name: govulncheck
         run: go tool govulncheck ./...
@@ -55,10 +52,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+      - uses: ./.github/actions/backend-setup
 
       # Every FuzzXxx in every package, one after the other. A finding lands in testdata/fuzz/; commit it as a seed.
       - name: Fuzz each target

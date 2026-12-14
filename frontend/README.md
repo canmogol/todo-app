@@ -71,8 +71,15 @@ text: ESLint refuses `dangerouslySetInnerHTML`.
 | `e2e/errors.spec.ts` | A stubbed API (`page.route`, bodies from `contract/examples/`): unreachable, an answer outside the contract, `invalid_field`, `limit_reached` |
 | `e2e/csp.spec.ts` | The page's headers and CSP |
 
-The tests share the one backend, so each uses its own titles. Locally a server already on 4173 or 8080 is reused;
+The tests share the one backend, so each uses its own titles; its list is in memory (`DATA_FILE=none`). Locally a server already on 4173 or 8080 is reused;
 stop it first if it isn't this backend.
+
+## The end-to-end check
+
+`system/system.spec.ts` (with `playwright.system.config.ts`) runs the built page, the backend binary and the CLI binary
+together with their default settings (spec 005): `scripts/e2e.sh` from the top folder builds all three and runs it.
+Playwright serves only the page, on `http://localhost:4173`; the test starts and restarts the backend itself, with
+`DATA_FILE` in a temporary folder.
 
 ## Browsers
 

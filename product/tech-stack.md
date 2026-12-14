@@ -41,7 +41,7 @@ The pinned versions live in the part's own files; this table says where.
 
 | What | Where | Until |
 | --- | --- | --- |
-| To-dos | In memory (`backend/internal/store`, `store.Store`) | Phase 4 adds a file-backed store behind the same interface |
+| To-dos | In memory (`backend/internal/store`, `store.Store`), each change saved to one JSON file (`backend/internal/filestore`, `DATA_FILE`, default `$XDG_DATA_HOME/todo/todos.json` or `~/.local/share/todo/todos.json`; `none` for memory only) | — |
 | API contract | `contract/openapi.yaml` (OpenAPI 3.1) and `contract/examples/` (D-004) | — |
 
 ## Limits
@@ -49,7 +49,11 @@ The pinned versions live in the part's own files; this table says where.
 | Limit | Default | Where it is set |
 | --- | --- | --- |
 | Backend listen address | `127.0.0.1:8080` (`HOST`, `PORT` 1–65535) | `backend/internal/config/` |
-| Backend read timeout | 10 s (`READ_TIMEOUT_SECONDS`, 1–300) | `backend/internal/config/` |
+| Backend read timeout | 10 s (`READ_TIMEOUT_SECONDS`, 1–300), headers and body | `backend/internal/config/` |
+| Backend write timeout | 10 s (`WRITE_TIMEOUT_SECONDS`, 1–300) | `backend/internal/config/` |
+| Backend idle timeout | 60 s (`IDLE_TIMEOUT_SECONDS`, 1–3600) | `backend/internal/config/` |
+| Host names the backend answers | `localhost`, `127.0.0.1`, `::1` and `HOST` (`ALLOWED_HOSTS`, 1–16 names or addresses) | `backend/internal/config/` |
+| Data file size | `MAX_TODOS` × (4 × `MAX_TITLE_LENGTH` + 256) + 1024 bytes (about 1 MB at the defaults) | `backend/internal/filestore/` |
 | Backend header size | 16 KiB | `backend/cmd/server/main.go` |
 | Frontend JavaScript budget | 80 kB gzip | `frontend/scripts/check-dist.ts` |
 | Frontend CSS budget | 5 kB gzip | `frontend/scripts/check-dist.ts` |

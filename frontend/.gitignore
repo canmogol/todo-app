@@ -4,3 +4,5 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+playwright-report-system/
+test-results-system/

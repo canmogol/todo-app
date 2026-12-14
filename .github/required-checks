@@ -3,6 +3,11 @@
 # workflows. Each part's template adds its job below.
 common
 backend
+# The frontend workflow's main job: checks, build, browser checks against the real backend. Its audit and CodeQL jobs
+# are left out (CodeQL needs code scanning on the repository).
+frontend
+# The end-to-end check (spec 005): the backend, the page and the CLI together.
+e2e
 # Appended to the project's .github/required-checks by new-project.sh: the cli workflow's summary job, green
 # only when both Linux targets passed. CodeQL (cli codeql) is left out: it needs code scanning on the repository.
 cli
