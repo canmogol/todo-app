@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs to-do from a GitHub release: it checks the archive's SHA-256 against SHA256SUMS, then the build
+# Installs todo from a GitHub release: it checks the archive's SHA-256 against SHA256SUMS, then the build
 # provenance attestation with `gh attestation verify` when gh is there and logged in, and only then installs.
 #
 #   curl -fsSLO https://github.com/OWNER/REPO/releases/latest/download/install.sh && sh install.sh
@@ -14,7 +14,7 @@
 # Exit codes: 0 installed, 1 refused or failed (nothing was installed), 2 bad options.
 set -eu
 
-name="to-do"
+name="todo"
 # The release workflow writes the repository here in the copy it publishes.
 default_repo=""
 

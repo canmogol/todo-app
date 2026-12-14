@@ -1,0 +1,13 @@
+Add a to-do; the words are joined by spaces
+
+Usage:
+  todo add <title>... [flags]
+
+Flags:
+  -h, --help   help for add
+
+Global Flags:
+      --api-url string     the API's base URL (else TODO_API_URL) (default "http://127.0.0.1:8080")
+      --insecure           allow plain http:// to a host that isn't this machine
+      --json               print the result as one line of JSON
+      --timeout duration   how long a request may take, 1s to 60s (default 5s)

@@ -19,13 +19,16 @@ Last updated: 2026-12-14
 | Backend architecture | `os/exec`, `os.Getenv` and outbound `net/http` or `net.Dial` only in their own packages; `store.NewMemory` only in `cmd/server`; `internal/store` imports no `net`, `net/http` or `encoding/json` | `backend/internal/archtest/` | CI `backend`, every PR |
 | Unit (frontend) | The page's states (result, HTTP error, unreachable API, hostile text shown as text), the response parser (with fast-check property cases), the API URL setting, the dist checks | `frontend/src/*.test.ts(x)`, `frontend/scripts/*.test.ts` (Vitest, Testing Library) | CI `frontend` job, every PR |
 | Browser (frontend) | Playwright on Chromium against `vite preview` of the production build: the result at 360, 768 and 1280 px, the error state, axe accessibility scan before and after a check, the security headers, CSP blocking an unlisted origin and inline script. The API is answered by `page.route`, so no backend or network. Screenshots and traces of failures are uploaded as the `playwright-report` artifact | `frontend/e2e/` | CI `frontend` job, every PR (unlike projects that keep browser checks manual, these run in CI) |
-| Binary | `cli/scripts/smoke.sh`: the built binary's help against `cli/testdata/golden/`, `--version`, text and JSON output, exit codes 0, 1 and 2 | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
+| Binary | `cli/scripts/smoke.sh`: the built binary's help (root and each command) against `cli/testdata/golden/`, `--version`, exit 1 for an unreachable API with the URL named, exit 2 for every kind of bad usage and a refused API URL | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
+| Binary against the backend (Go CLI) | `cli/scripts/smoke-backend.sh`: builds `backend/`, starts it on `127.0.0.1` on a free port with `MAX_TODOS=2`, runs every command in text and JSON, `TODO_API_URL`, and the API's `limit_reached`, `not_found` and `invalid_field` (exit 1) | `cli/scripts/` | CI `cli` jobs, every PR (`cli/scripts/check.sh`) |
 | Release pieces | `cli/scripts/release-check.sh`: archive layout and modes, reproducible archive, `SHA256SUMS`, `install.sh` from `file://` with no `gh`, a stand-in `gh` (verifies, refuses, logged out), `--require-attestation`, a tampered archive, a missing checksum line, `http://` | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
-| Unit (Go CLI) | Greeting, JSON output, version, every usage error, a failed write (`internal/cli/cli_test.go`) | `cli/internal/cli/` | CI `cli` jobs, every PR (`go test -race`) |
-| Architecture (Go CLI) | `internal/cli` imports no `os/exec`, `net`, `syscall`, `unsafe` or `log` and never calls `os.Exit` | `cli/internal/cli/architecture_test.go` | Every PR |
-| Binary (Go CLI) | `go test` builds the binary and checks help against the golden files, `--version` against `VERSION`, exit codes | `cli/main_test.go` | Every PR |
-| Fuzz seeds (Go CLI) | `FuzzHelloJSON` seeds and saved findings replayed | `cli/internal/cli/` | Every PR |
-| Fuzzing (Go CLI) | `FuzzHelloJSON`: any accepted name gives one line of valid JSON with the greeting | `cli/scripts/nightly.sh` | Nightly (`cli-nightly`) |
+| Commands (Go CLI) | Each command against an `httptest` server: the request sent, text and `--json` output, `no to-dos`, escaped titles, golden `list` output (`internal/cli/testdata/list.golden`); `--api-url` over `TODO_API_URL` over the default; refused URLs and `--timeout` out of range exit 2 with no request; API errors print the message and exit 1; unreachable, slow, redirecting and off-contract APIs exit 1 with one line naming the URL; every usage error; a failed write | `cli/internal/cli/cli_test.go` | CI `cli` jobs, every PR (`go test -race`) |
+| API client (Go CLI) | URL rules (schemes, credentials, query, fragment, plain `http://` only to loopback unless `--insecure`, no password in messages); request building; answer parsing for each operation; against `httptest`: requests, timeouts on headers and body, no redirect followed, answers over 1 MiB and headers over 64 KiB refused | `cli/internal/client/client_test.go` | CI `cli` jobs, every PR |
+| CLI contract | Serves every answer in `contract/examples/` from an `httptest` server: each step the CLI can send goes through the client and must match the example's method, path, body and `Content-Type`; every answer parses to the example's value or error; steps that aren't CLI requests (preflights, `/health`) are listed, so a new kind fails the test | `cli/internal/client/contract_test.go` | CI `cli` jobs, every PR |
+| Architecture (Go CLI) | Over the whole module: `net` and `net/...` only in `internal/client`; `os.Exit` only in `main.go`; no `os/exec`, `syscall`, `unsafe` or `log` outside `main.go`; `internal/client` imports no `os`. A second test feeds the checker bad files so a broken rule shows | `cli/internal/cli/architecture_test.go` | Every PR |
+| Binary (Go CLI) | `go test` builds the binary and checks help against the golden files (and that no stale golden file is left), `--version` against `VERSION`, exit codes 0, 1 and 2, `TODO_API_URL`, an unwritable stdout | `cli/main_test.go` | Every PR |
+| Fuzz seeds (Go CLI) | `FuzzParseAnswer` seeds and saved findings replayed | `cli/internal/client/` | Every PR |
+| Fuzzing (Go CLI) | `FuzzParseAnswer`: any status and bytes give a checked value, an `APIError` or a `ContractError`, never a panic | `cli/scripts/nightly.sh` | Nightly (`cli-nightly`) |
 
 ## Checks
 
@@ -74,7 +77,7 @@ Checks that need a person or a real device, run on request, after the changes na
 | Check | When | How |
 | --- | --- | --- |
 | The page in Firefox and Safari at 360 and 1280 px | Before a release, after a layout change | `npm run build && npm run preview`, open `http://localhost:4173` |
-| Install a release candidate on a clean Linux machine (amd64 and arm64) with `install.sh --require-attestation`, then run `--help`, `--version`, `hello` | Before each release | `cli/docs/releasing.md` |
+| Install a release candidate on a clean Linux machine (amd64 and arm64) with `install.sh --require-attestation`, then run `--help`, `--version`, and `add`, `list`, `done`, `rm` against a local backend | Before each release | `cli/docs/releasing.md` |
 
 ## Not done and why
 
@@ -88,4 +91,4 @@ Checks that need a person or a real device, run on request, after the changes na
 | macOS and Windows builds of the CLI | Linux only for now | linux-amd64 and linux-arm64 in CI and releases |
 | Interactive (pseudo-terminal) checks | The sample CLI has no interactive screen | Add a recorded-input pseudo-terminal check with the first interactive command |
 | Mutation testing (Go CLI) | No maintained Go mutation tool fits a nightly job yet | Fuzzing nightly; unit tests on every exit path |
-| End-to-end check of the backend, the page and the CLI together | The page and the CLI don't call the API yet (specs 003, 004) | Each part's contract test against `contract/examples/`; Phase 4 adds the end-to-end check (`product/roadmap.md`) |
+| End-to-end check of the backend, the page and the CLI together | The page doesn't call the API yet (spec 003) | Each part's contract test against `contract/examples/`; `cli/scripts/smoke-backend.sh` runs the CLI against the real backend; Phase 4 adds the end-to-end check (`product/roadmap.md`) |
