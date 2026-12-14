@@ -1,6 +1,6 @@
 # Releasing the CLI
 
-How a release of `to-do` (`cli/`) is made. The version lives in one place, which `cli/scripts/version.sh`
+How a release of `todo` (`cli/`) is made. The version lives in one place, which `cli/scripts/version.sh`
 reads; `cli/README.md` names it. Linux only for now (linux-amd64, linux-arm64); macOS comes later.
 
 ## Once
@@ -22,7 +22,7 @@ reads; `cli/README.md` names it. Linux only for now (linux-amd64, linux-arm64); 
 3. A person tags the merge commit and pushes the tag:
    ```sh
    git switch master && git pull --ff-only
-   git tag -a vX.Y.Z -m "to-do X.Y.Z"
+   git tag -a vX.Y.Z -m "todo X.Y.Z"
    git push origin vX.Y.Z
    ```
 4. `.github/workflows/cli-release.yml` then:
@@ -37,7 +37,7 @@ reads; `cli/README.md` names it. Linux only for now (linux-amd64, linux-arm64); 
 
 | File | What |
 | --- | --- |
-| `to-do-linux-amd64.tar.gz`, `to-do-linux-arm64.tar.gz` | `to-do-TARGET/` with the binary, `README.md` (from `cli/`) and `LICENSE` when the repository has one |
+| `todo-linux-amd64.tar.gz`, `todo-linux-arm64.tar.gz` | `todo-TARGET/` with the binary, `README.md` (from `cli/`) and `LICENSE` when the repository has one |
 | `SHA256SUMS` | `sha256sum` lines for the archives |
 | `install.sh` | `cli/scripts/install.sh` at the tag, with the repository written in |
 
@@ -58,7 +58,7 @@ By hand:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify to-do-linux-amd64.tar.gz --repo OWNER/REPO
+gh attestation verify todo-linux-amd64.tar.gz --repo OWNER/REPO
 ```
 
 ## Trying the release pieces

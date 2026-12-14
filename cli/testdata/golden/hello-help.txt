@@ -1,9 +1,0 @@
-Print a greeting
-
-Usage:
-  to-do hello [flags]
-
-Flags:
-  -h, --help          help for hello
-      --json          print the greeting as JSON
-      --name string   who to greet (required)

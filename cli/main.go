@@ -1,5 +1,5 @@
-// Command to-do is the project's command-line program. The commands live in internal/cli; this file only
-// connects them to the process: arguments, standard streams and the exit code.
+// Command todo is the project's command-line program. The commands live in internal/cli; this file only connects them
+// to the process: arguments, the environment, standard streams and the exit code.
 package main
 
 import (
@@ -15,9 +15,9 @@ import (
 //go:embed VERSION
 var version string
 
-// name is the program's name, as the help and --version print it.
-const name = "to-do"
+// name is the program's name, as the help and --version print it (D-010).
+const name = "todo"
 
 func main() {
-	os.Exit(cli.Run(name, strings.TrimSpace(version), os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(cli.Run(name, strings.TrimSpace(version), os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
 }

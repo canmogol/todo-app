@@ -1,15 +1,28 @@
-The project's command-line program
+Manage your to-do list from the terminal, through the To Do API.
+
+The API URL is --api-url, else TODO_API_URL, else http://127.0.0.1:8080. Plain http:// is
+allowed only to this machine (localhost, 127.0.0.0/8, ::1) unless --insecure is given.
+
+Exit codes: 0 done, 1 the API refused the request or couldn't be reached, 2 bad usage.
 
 Usage:
-  to-do [flags]
-  to-do [command]
+  todo [flags]
+  todo [command]
 
 Available Commands:
-  hello       Print a greeting
+  add         Add a to-do; the words are joined by spaces
+  done        Mark a to-do done
   help        Help about any command
+  list        List the to-dos, in the order they were added
+  rm          Remove a to-do
+  undo        Mark a to-do not done
 
 Flags:
-  -h, --help      help for to-do
-  -v, --version   version for to-do
+      --api-url string     the API's base URL (else TODO_API_URL) (default "http://127.0.0.1:8080")
+  -h, --help               help for todo
+      --insecure           allow plain http:// to a host that isn't this machine
+      --json               print the result as one line of JSON
+      --timeout duration   how long a request may take, 1s to 60s (default 5s)
+  -v, --version            version for todo
 
-Use "to-do [command] --help" for more information about a command.
+Use "todo [command] --help" for more information about a command.

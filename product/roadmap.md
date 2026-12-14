@@ -31,7 +31,7 @@ violations.
 
 ## Phase 3 — CLI
 
-- [ ] `add`, `list`, `done` and `rm` commands on the API, with text and `--json` output (US-3.1, US-3.2)
+- [x] `add`, `list`, `done` and `rm` commands on the API, with text and `--json` output (US-3.1, US-3.2)
 
 **Gate:** the CLI's tests pass against a local server that follows the contract; exit codes are documented and tested.
 
