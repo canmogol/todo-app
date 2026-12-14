@@ -1,9 +1,6 @@
 # Spec 003 — Web UI
 
-Status: Ready · Phase: P2 · Created: 2026-12-14
-
-<!-- Ready: the spec round is done and its questions are answered (D-008, D-009). plan.md and tasks.md are still
-stubs; the plan and tasks rounds (AGENTS.md, step 2) write them. -->
+Status: In progress · Phase: P2 · Created: 2026-12-14
 
 ## Summary
 
@@ -36,7 +33,7 @@ production, with no Vite proxy. The template's health page goes.
 | AC-05 | Given an item, when the user presses its Delete button (accessible name "Delete <title>"), then the page sends `DELETE` and the item goes after the API answers; a 404 removes it too; proven by a component test. |
 | AC-06 | Given the API is unreachable or answers something outside the contract, then the page shows one error message as text and a Retry button, and no stack trace or HTML from the answer; proven by component tests with hostile bodies. |
 | AC-07 | Given the API client, when it gets each answer in the contract's examples (`contract/` from spec 002), then it parses every success into typed values and every error into the error shape, and refuses a body outside it; proven by a Vitest test that reads the examples. |
-| AC-08 | Given the built page in Chromium at 360, 768 and 1280 px against a stubbed API that serves the contract's examples (`page.route`), when a test adds, completes and deletes an item with the keyboard only, then each step shows, and axe finds no violations before and after; proven by Playwright browser checks in CI. |
+| AC-08 | Given the built page in Chromium at 360, 768 and 1280 px against the real backend built from `backend/` (on `127.0.0.1:8080`, `ALLOWED_ORIGINS` the preview origin), when a test adds, completes and deletes an item with the keyboard only, then each step shows, and axe finds no violations before and after; the error states (unreachable API, a refused title, an answer outside the contract) are driven against a stubbed API (`page.route`) with axe too; proven by Playwright browser checks in CI (D-012). |
 | AC-09 | Given the built page, then the CSP still has no `'unsafe-inline'`, `connect-src` is the API origin only, and the bundle stays within the 80 kB JavaScript and 5 kB CSS gzip budget; proven by `npm run check:dist` and the CSP browser check. |
 | AC-10 | Given the backend's defaults from spec 002 (`127.0.0.1:8080`, `ALLOWED_ORIGINS` the Vite dev and preview origins), then the page's default `VITE_API_URL` is `http://127.0.0.1:8080`, its CSP `connect-src` allows it, and `npm run dev` and `npm run preview` serve on the origins the backend allows; proven by a Vitest test of the settings and the CSP browser check. |
 | AC-11 | Given `docs/testing/README.md`, `docs/threat-model.md` and `frontend/README.md`, then they name the new tests, the browser-to-API boundary with CORS, and how to run the page against a local backend; checked in the finish step. |
@@ -65,3 +62,4 @@ None. The answers (2026-12-14):
 | 3 | `ALLOWED_ORIGINS` default | `http://localhost:5173,http://localhost:4173` (Vite dev and preview); set in spec 002 | D-009 |
 | 4 | Dev server | CORS against the backend, the same path as production; no Vite proxy | D-009 |
 | 5 | Done items | Stay in place with a struck-through title | D-008 |
+| 6 | Browser checks: a stubbed API or the real backend? (plan round) | The real backend built in CI for the main flow; a stubbed API for the error states. AC-08 amended | D-012 |
