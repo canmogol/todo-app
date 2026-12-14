@@ -9,7 +9,8 @@ Last updated: 2026-12-14
 
 - The **backend** owns the list. It serves a JSON HTTP API and keeps the to-dos in a store behind an interface:
   in memory first, a file later (Phase 4).
-- The **frontend** is a static page built by Vite. It calls the API at the URL set at build time (`VITE_API_URL`).
+- The **frontend** is a static page built by Vite. It calls the API across origins (CORS, D-009) at the URL set at
+  build time (`VITE_API_URL`, default `http://127.0.0.1:8080`).
 - The **CLI** is one binary. It calls the same API at a URL from a flag or the environment.
 - The API contract is one file in the repository; the backend's tests and both clients' tests are checked against it.
 - Single user: no accounts, no sign-in. The backend listens on `127.0.0.1:8080` by default (`HOST`, D-007) and
@@ -33,7 +34,7 @@ terminal (CLI) ──────┘
 
 | Contract | Between | Where it is defined | Checked by |
 | --- | --- | --- | --- |
-| HTTP API (to-dos, errors) | Backend, frontend, CLI | `contract/openapi.yaml` and `contract/examples/` (D-004) | `backend/internal/api/contract_test.go`; the web UI's and CLI's contract tests (spec 003, 004) |
+| HTTP API (to-dos, errors) | Backend, frontend, CLI | `contract/openapi.yaml` and `contract/examples/` (D-004) | `backend/internal/api/contract_test.go`; `frontend/src/contract.test.ts` (spec 003); the CLI's contract test (spec 004) |
 | CLI commands, flags, exit codes | CLI and its users | `cli/README.md`, `cli/testdata/golden/` | `cli/main_test.go`, `cli/scripts/smoke.sh` |
 | Settings (environment) | Backend and its operator | `backend/README.md` | `backend/internal/config/` tests |
 
