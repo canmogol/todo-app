@@ -17,6 +17,8 @@ const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const HANDLER = /<[^>]+\son[a-z]+\s*=/i;
 const JS_URL = /\b(?:href|src|action)\s*=\s*["']?\s*javascript:/i;
 const META = /<meta\b[^>]*>/gi;
+// scheme://host[:port], nothing after it: no path, no wildcard.
+const ORIGIN = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$|^https?:\/\/\[[0-9a-f:]+\](?::\d{1,5})?$/i;
 const ATTR = /([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 
 /** The content of the first Content-Security-Policy meta tag, whatever the attribute order and quotes. */
@@ -57,6 +59,13 @@ export function cspProblems(html: string): string[] {
   );
   for (const name of ["default-src", "script-src", "object-src", "base-uri"]) {
     if (!directives.has(name)) found.push(`the policy has no ${name}`);
+  }
+  // The page talks to one API and nothing else: connect-src is that one origin (spec 003 AC-09).
+  const connect = directives.get("connect-src");
+  if (connect === undefined) {
+    found.push("the policy has no connect-src");
+  } else if (connect.length !== 1 || !ORIGIN.test(connect[0] ?? "")) {
+    found.push(`connect-src must be exactly one http(s) origin, got ${JSON.stringify(connect.join(" "))}`);
   }
   for (const [name, sources] of directives) {
     // Unsafe keywords are refused in every directive; wide sources only where scripts can come from.

@@ -23,6 +23,7 @@ Last updated: 2026-12-14
 | D-009 | Browser access is CORS for `ALLOWED_ORIGINS` (default the Vite dev and preview origins), in development too; no Vite proxy | Accepted |
 | D-010 | The CLI binary is `todo`, with `undo`; every API error exits 1; `list` shows the API's IDs | Accepted |
 | D-011 | The CLI refuses plain `http://` to a host that isn't loopback unless `--insecure` is given | Accepted |
+| D-012 | The web UI's browser checks run against the real backend built in CI; a stubbed API only for the error states | Accepted |
 
 ---
 
@@ -173,6 +174,23 @@ makes on purpose.
 
 **Source.** Spec 004, open question 5, 2026-12-14 (the user changed the draft's proposal).
 
+## D-012 — Browser checks against the real backend
+
+**Decision.** The page's main browser checks (add, complete, delete at three widths, with axe) run against the
+backend built from `backend/` in the same CI job, started by Playwright on `127.0.0.1:8080` with `ALLOWED_ORIGINS`
+the preview origin. The error states (the API unreachable, a refused title, an answer outside the contract) and the
+CSP checks answer with `page.route`, using bodies from `contract/examples/`. This amends spec 003 AC-08 and the Phase
+2 gate, which named a stubbed API for everything.
+
+**Why.** A stub only proves the page against the stub; the real server proves the page, CORS and the API together on
+every pull request, which the contract tests alone can't. Error states a healthy server never gives still need a
+stub.
+
+**Rejected.** A stubbed API for every check (the parts could drift apart with every test green); waiting for the
+Phase 4 end-to-end check.
+
+**Source.** Spec 003, plan round, 2026-12-14.
+
 ---
 
 ## Questions and answers
@@ -197,3 +215,4 @@ makes on purpose.
 | Q16 | CLI exit code for API errors: 1 for all or a separate one for `not_found`? | 1 for every API error | Scripts that call the CLI | D-010 |
 | Q17 | IDs in `list`: the API's or short positions? | The API's, as they are | `done` and `rm` must hit the right item | D-010 |
 | Q18 | Plain `http://` to a non-loopback host: allow or refuse without `--insecure`? | Refuse unless `--insecure` | The list in clear text on a network | D-011 |
+| Q19 | Web UI browser checks: a stubbed API or the real backend? | The real backend built in CI; a stub for the error states | A stub can't show the parts drifting apart | D-012 |

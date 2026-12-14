@@ -1,5 +1,5 @@
-/** The API base URL used when VITE_API_URL is not set at build time. */
-export const DEFAULT_API_URL = "http://localhost:8080";
+/** The API base URL used when VITE_API_URL is not set at build time: the backend's default address (D-007). */
+export const DEFAULT_API_URL = "http://127.0.0.1:8080";
 
 /**
  * Returns the API base URL without a trailing slash. Throws on anything but an absolute http(s) URL, so a bad
