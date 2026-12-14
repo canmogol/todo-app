@@ -44,6 +44,33 @@ describe("cspProblems", () => {
     },
   );
 
+  it.each(["http://127.0.0.1:8080", "https://api.example.invalid", "http://[::1]:8080"])(
+    "accepts connect-src %s alone",
+    (origin) => {
+      expect(cspProblems(META.replace("https://api.example.invalid", origin))).toEqual([]);
+    },
+  );
+
+  it.each([
+    "connect-src *",
+    "connect-src 'self'",
+    "connect-src https:",
+    "connect-src https://*.example.invalid",
+    "connect-src https://api.example.invalid/v1",
+    "connect-src https://api.example.invalid https://elsewhere.example.invalid",
+    "connect-src",
+  ])("refuses %s", (connect) => {
+    expect(cspProblems(META.replace("connect-src https://api.example.invalid", connect))).toEqual([
+      expect.stringMatching(/^connect-src must be exactly one http\(s\) origin/),
+    ]);
+  });
+
+  it("refuses a policy without connect-src", () => {
+    expect(cspProblems(META.replace("connect-src https://api.example.invalid; ", ""))).toEqual([
+      "the policy has no connect-src",
+    ]);
+  });
+
   it("adds frame-ancestors only to the header policy", () => {
     expect(pagePolicy("https://api.example.invalid/v1")).toContain("connect-src https://api.example.invalid;");
     expect(pagePolicy("https://api.example.invalid")).not.toContain("frame-ancestors");
