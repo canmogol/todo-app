@@ -89,14 +89,14 @@ expect 0 '{"todos":[]}' --json list
 expect 0 "added 1: Buy milk" add Buy milk
 expect 0 '{"id":"2","title":"Water the plants","done":false,"createdAt":T}' --json add "  Water the plants  "
 expect 1 "The list already holds 2 to-dos, the most allowed." add One more
-expect 0 "done 1: Buy milk" done 1
+expect 0 "done 1: Buy milk" "done" 1
 expect 0 "[x] 1  Buy milk\n[ ] 2  Water the plants" list
 expect 0 '{"id":"1","title":"Buy milk","done":false,"createdAt":T}' --json undo 1
 expect 0 "open 1: Buy milk" undo 1
 expect 0 '{"todos":[{"id":"1","title":"Buy milk","done":false,"createdAt":T},{"id":"2","title":"Water the plants","done":false,"createdAt":T}]}' --json list
 expect 0 "removed 2" rm 2
 expect 1 "There is no to-do with that id." rm 2
-expect 1 "There is no to-do with that id." --json done 99
+expect 1 "There is no to-do with that id." --json "done" 99
 expect 1 "The title must be" add "$(printf 'tab\there')"
 expect 0 '{"removed":"1"}' --json rm 1
 expect 0 "no to-dos" list

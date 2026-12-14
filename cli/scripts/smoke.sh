@@ -43,7 +43,7 @@ expect() {
 printf '%s %s\n' "$name" "$("$cli/scripts/version.sh")" >"$work/version"
 
 expect 0 "$golden/help.txt" --help
-for cmd in add list done undo rm; do
+for cmd in add list "done" undo rm; do
   expect 0 "$golden/$cmd-help.txt" "$cmd" --help
 done
 expect 0 "$work/version" --version
@@ -63,7 +63,7 @@ expect 2 -
 expect 2 - add
 expect 2 - add ""
 expect 2 - list extra
-expect 2 - done
+expect 2 - "done"
 expect 2 - undo 1 2
 expect 2 - rm ""
 expect 2 - --no-such-flag
