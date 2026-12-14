@@ -66,7 +66,7 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 - [x] `scripts/e2e.sh`
 - [x] Common checks: script tests, the four `scripts/check_*.py`, shellcheck, actionlint, ruff
 - [x] Manual: the server with the default `DATA_FILE` under a scratch `HOME`; `curl` with `Host: rebind.example.invalid` is 421; a second server on the same file stops; `chmod 644` on the file stops the next start
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 
