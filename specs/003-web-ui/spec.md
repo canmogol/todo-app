@@ -1,6 +1,6 @@
 # Spec 003 — Web UI
 
-Status: In progress · Phase: P2 · Created: 2026-12-14
+Status: Done · Phase: P2 · Created: 2026-12-14
 
 ## Summary
 

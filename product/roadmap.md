@@ -24,7 +24,7 @@ Last updated: 2026-12-14
 
 ## Phase 2 — Web UI
 
-- [ ] The page lists, adds, completes and deletes to-dos through the API (US-2.1, US-2.2)
+- [x] The page lists, adds, completes and deletes to-dos through the API (US-2.1, US-2.2)
 
 **Gate:** the browser checks drive every action against a stubbed API that follows the contract; no accessibility
 violations.

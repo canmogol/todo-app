@@ -59,10 +59,10 @@ Spec: `spec.md` · Status: Accepted · Created: 2026-12-14
 
 ## Checks
 
-- [ ] `npm run check` (Prettier, ESLint at 0 warnings, `tsc -b`, Vitest, build, `check:dist`)
-- [ ] `npm run e2e` locally, with the backend from `backend/`
-- [ ] Common checks: script tests and the four `scripts/check_*.py`
-- [ ] Manual: `npm run dev` against the backend with its default `ALLOWED_ORIGINS`; add, complete, delete
+- [x] `npm run check` (Prettier, ESLint at 0 warnings, `tsc -b`, Vitest, build, `check:dist`)
+- [x] `npm run e2e` locally, with the backend from `backend/`
+- [x] Common checks: script tests and the four `scripts/check_*.py`
+- [x] Manual: `npm run dev` against the backend with its default `ALLOWED_ORIGINS`; add, complete, delete
 - [ ] CI green
 
 ## Risks
