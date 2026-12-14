@@ -20,7 +20,7 @@ Each group leaves the project building with its tests passing. A bug fix's test 
 - [x] T008 [P] `npm ci`, `npm run check`, `npm run e2e` locally (AC-03)
 - [x] T009 [P] `cli/scripts/check.sh`, `cli/scripts/release-check.sh` locally (AC-04)
 - [x] T010 CodeQL's `js/bad-tag-filter` alert on `frontend/scripts/check-dist.ts`: regression tests for `</script\t\n bar>` end tags first (failing), then the fix (AC-03)
-- [ ] T011 CI green (AC-01 to AC-04)
+- [x] T011 CI green (AC-01 to AC-04)
 
 ## Traceability
 

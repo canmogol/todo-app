@@ -41,7 +41,7 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 - [x] `backend/check.sh`
 - [x] `npm ci && npm run check && npm run e2e` in `frontend/`
 - [x] `cli/scripts/check.sh` and `cli/scripts/release-check.sh`
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 
