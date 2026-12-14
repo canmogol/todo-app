@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   "not_found",
   "method_not_allowed",
   "limit_reached",
+  "host_not_allowed",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

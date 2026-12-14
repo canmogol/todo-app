@@ -10,8 +10,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
+
+	"backend/internal/store"
 )
 
 // apiError is the body of every error answer: {"error": {"code", "message", "field"?}} (D-003).
@@ -83,7 +84,7 @@ func parseCreate(body []byte, maxTitleLength int) (string, *apiError) {
 		return "", invalid
 	}
 	title = strings.TrimSpace(title)
-	if title == "" || utf8.RuneCountInString(title) > maxTitleLength || strings.IndexFunc(title, forbidden) >= 0 {
+	if !store.ValidTitle(title, maxTitleLength) {
 		return "", invalid
 	}
 	return title, nil
@@ -102,12 +103,4 @@ func parsePatch(body []byte) (bool, *apiError) {
 		return false, nil
 	}
 	return false, badRequest("invalid_field", "done must be true or false.", "done")
-}
-
-// forbidden reports the characters a title may not hold: control characters (which include terminal escapes), line
-// and paragraph separators, and bidirectional controls, which can make a title read differently from what it is.
-func forbidden(r rune) bool {
-	return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' ||
-		(r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069') || r == '\u200e' || r == '\u200f' ||
-		r == '\u061c'
 }

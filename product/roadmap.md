@@ -37,9 +37,9 @@ violations.
 
 ## Phase 4 — Hardening
 
-- [ ] To-dos survive a restart: a file-backed store behind the same interface (US-4.2)
-- [ ] An end-to-end check: the backend, the built page and the CLI together, in CI
-- [ ] Limits reviewed: request size, list size, title length, timeouts; each with a test
+- [x] To-dos survive a restart: a file-backed store behind the same interface (US-4.2)
+- [x] An end-to-end check: the backend, the built page and the CLI together, in CI
+- [x] Limits reviewed: request size, list size, title length, timeouts; each with a test
 
 **Gate:** the end-to-end check passes in CI; the threat model lists every entry point with its test.
 

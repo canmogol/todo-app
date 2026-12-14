@@ -60,6 +60,12 @@ Ask the user, with concrete options drawn from the roadmap, stories, decisions a
 
 Don't invent requirements the user didn't confirm: put them under `## Open questions` in `spec.md`.
 
+A spec can be reviewed after the spec round alone: with `Status: Draft`, `scripts/check_specs.py` needs only
+`spec.md` (its `Status:` line and acceptance criteria). When the spec round is done and its questions are answered but
+no plan is written yet, the status is `Ready`, checked the same way. From `In progress` on, `plan.md` and `tasks.md`
+must be there and pass every check; several specs can be drafted ahead this way, each in its own folder. The statuses
+are `Draft`, `Ready`, `In progress` and `Done`; the checker refuses any other.
+
 ### 3. Write the three files
 
 | File | Holds |

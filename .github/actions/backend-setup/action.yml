@@ -1,0 +1,11 @@
+# The backend's toolchain, for every workflow that builds or runs it (backend, backend-codeql, backend-nightly, the
+# frontend's browser checks, e2e): Go as backend/go.mod names it, with the module cache keyed on backend/go.sum.
+name: backend-setup
+description: Go for the backend
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: backend/go.mod
+        cache-dependency-path: backend/go.sum

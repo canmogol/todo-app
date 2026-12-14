@@ -24,6 +24,11 @@ Last updated: 2026-12-14
 | D-010 | The CLI binary is `todo`, with `undo`; every API error exits 1; `list` shows the API's IDs | Accepted |
 | D-011 | The CLI refuses plain `http://` to a host that isn't loopback unless `--insecure` is given | Accepted |
 | D-012 | The web UI's browser checks run against the real backend built in CI; a stubbed API only for the error states | Accepted |
+| D-013 | The list is kept in one JSON data file (`DATA_FILE`, default under the XDG data folder), rewritten atomically, refused unless it is the user's own; IDs never reused across restarts | Accepted |
+| D-014 | The API answers only requests whose `Host` is in `ALLOWED_HOSTS` (default the loopback names plus `HOST`); others get 421 `host_not_allowed` | Accepted |
+| D-015 | Write and idle timeouts are settings: `WRITE_TIMEOUT_SECONDS` 10 (1–300), `IDLE_TIMEOUT_SECONDS` 60 (1–3600) | Accepted |
+| D-016 | A backend setting that is set but empty stops the server at start | Accepted |
+| D-017 | The end-to-end check is one Playwright test that drives the built page and runs the CLI and backend binaries with their defaults, in a required `e2e` job | Accepted |
 
 ---
 
@@ -191,6 +196,83 @@ Phase 4 end-to-end check.
 
 **Source.** Spec 003, plan round, 2026-12-14.
 
+## D-013 — The data file
+
+**Decision.** The backend keeps the list in memory and hands every change to one JSON file before the change counts.
+`DATA_FILE` names it: default `$XDG_DATA_HOME/todo/todos.json`, else `$HOME/.local/share/todo/todos.json`; an absolute
+path; `none` keeps the list in memory only. The file is `{"version": 1, "last": N, "todos": [...]}`, rewritten whole
+through a temporary file in the same folder, `fsync`, `rename` and a folder `fsync`. It is created 0600 (its folder
+0700). The server refuses to start, and never rewrites the file, when it is a symbolic link, not a regular file, open
+to others, held by another server (a `flock` on `todos.json.lock`), or holds content the API wouldn't accept. `last`
+keeps the highest ID given, so IDs are never reused, across restarts too (this extends D-005).
+
+**Why.** A restart keeps every item (US-4.2) with no dependency and a file a person can read. Writing whole files
+through `rename` means a crash leaves the old list or the new one. Refusing rather than repairing keeps a damaged or
+swapped file for the user to look at.
+
+**Rejected.** Persistence only when `DATA_FILE` is set (a restart would still lose the list by default); a JSON Lines
+log (needs compaction); SQLite (a dependency); following symbolic links; fixing a wide mode with `chmod`.
+
+**Source.** Spec 005, open questions 1 to 4, 2026-12-14. Accepted: the user confirmed the recommended answers, 2026-12-14.
+
+## D-014 — The `Host` allow-list
+
+**Decision.** Every request's `Host` header, without its port and in lower case, must name a host in `ALLOWED_HOSTS`:
+default `localhost`, `127.0.0.1`, `::1`, plus `HOST` unless `HOST` is every interface (`0.0.0.0`, `::`). The setting
+takes 1–16 host names or IP addresses; `*`, `0.0.0.0` and `::` are refused. Any other `Host` gets 421 Misdirected
+Request with code `host_not_allowed`, on every path and method, before routing, CORS or the store.
+
+**Why.** A hostile page whose own host name resolves to `127.0.0.1` (DNS rebinding) is same-origin to the browser, so
+CORS doesn't stop it; its requests carry its host name, which isn't on the list. 421 says the server doesn't answer for
+that name.
+
+**Rejected.** 400 or 403 (they say the request or the client is at fault, not the name); an `any` value (it would turn
+the check off, Article VIII); loopback names only, with no `HOST` (a server on a LAN address would refuse its own
+address).
+
+**Source.** Spec 005, open question 5, 2026-12-14; the threat model's DNS rebinding item. Accepted: the user confirmed it, 2026-12-14.
+
+## D-015 — Write and idle timeouts
+
+**Decision.** `WRITE_TIMEOUT_SECONDS` (default 10, 1–300) bounds handling a request and writing its answer;
+`IDLE_TIMEOUT_SECONDS` (default 60, 1–3600) bounds a kept-alive connection's wait for its next request.
+`READ_TIMEOUT_SECONDS` keeps bounding the headers and the body. Headers stay at 16 KiB.
+
+**Why.** Without them a client that reads slowly or keeps connections idle holds them open for ever. As settings they
+have ranges and can't be turned off (D-006).
+
+**Rejected.** Fixed values in code (every other limit is a setting); a separate header timeout (one read timeout is
+enough for this API).
+
+**Source.** Spec 005, open question 6, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
+
+## D-016 — Set but empty settings are refused
+
+**Decision.** The backend reads its settings with `os.LookupEnv`. Unset means the default; set and empty stops the
+server at start with a message naming the setting (`ALLOWED_ORIGINS=` too, which used to mean the default).
+
+**Why.** `HOST=$TYPO` or a template left blank shouldn't quietly mean the default; the templates' spec 007 does the
+same.
+
+**Rejected.** Empty means the default (the old behaviour).
+
+**Source.** Spec 005, open question 7, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
+
+## D-017 — The end-to-end check
+
+**Decision.** `scripts/e2e.sh` builds the backend, the CLI and the page from one commit and runs
+`frontend/system/system.spec.ts`: Playwright serves only the built page, and the test starts, stops (SIGTERM) and
+restarts the backend binary and runs the CLI binary, each with its default settings and `DATA_FILE` in a temporary
+folder. The `e2e` workflow runs it on every pull request and is a required check.
+
+**Why.** It checks what a user runs: the built binaries and page, their defaults, and the list across a restart. One
+test keeps one list across all three parts.
+
+**Rejected.** One job per pair (`e2e-frontend`, `e2e-cli`, as in the templates): this app already runs each client
+against the backend, and the gap was all three together; a shell script with `curl` (no page).
+
+**Source.** Spec 005, open question 8, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
+
 ---
 
 ## Questions and answers
@@ -216,3 +298,8 @@ Phase 4 end-to-end check.
 | Q17 | IDs in `list`: the API's or short positions? | The API's, as they are | `done` and `rm` must hit the right item | D-010 |
 | Q18 | Plain `http://` to a non-loopback host: allow or refuse without `--insecure`? | Refuse unless `--insecure` | The list in clear text on a network | D-011 |
 | Q19 | Web UI browser checks: a stubbed API or the real backend? | The real backend built in CI; a stub for the error states | A stub can't show the parts drifting apart | D-012 |
+| Q20 | Where and how is the list kept across restarts? | Accepted: one JSON file at `DATA_FILE` (default under the XDG data folder, `none` for memory), atomic rewrite, 0600, refused unless it is the user's own; `last` keeps IDs unique | US-4.2; what a crash or another user can do to the list | D-013 |
+| Q21 | Which `Host` names does the API answer, and how does it refuse others? | Accepted: `ALLOWED_HOSTS`, default loopback plus `HOST`; 421 `host_not_allowed` | DNS rebinding | D-014 |
+| Q22 | Which server timeouts are settings? | Accepted: write 10 s and idle 60 s, next to the read timeout | Slow and idle clients | D-015 |
+| Q23 | A setting set but empty: default or refused? | Accepted: refused | A blank value meaning the default by accident | D-016 |
+| Q24 | The end-to-end check: one test of all three parts or one job per pair? | Accepted: one Playwright test with the built binaries, a required `e2e` job | The Phase 4 gate | D-017 |

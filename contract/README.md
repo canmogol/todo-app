@@ -29,7 +29,7 @@ One contract for the backend, the web UI and the CLI (US-4.3, D-004).
 | `settings` | Optional backend settings (environment variables) for this file; the rest are defaults |
 | `steps` | Run in order against a new, empty server |
 | `request.body` | A JSON body; `request.rawBody` instead is sent as the exact text (for bodies that aren't JSON) |
-| `request.headers` | Sent as given; a client adds only its transport headers (`Host`, `Content-Length`, `User-Agent`) |
+| `request.headers` | Sent as given; a client adds only its transport headers (`Host`, `Content-Length`, `User-Agent`). A `Host` here replaces the client's own |
 | `response.headers` | Each named header must match; `null` means the header must be absent. Others are not checked |
 | `response.body` | The JSON body; no `body` means an empty one |
 

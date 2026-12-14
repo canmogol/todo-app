@@ -28,6 +28,7 @@ python3 -I scripts/check_specs.py                                # every AC trac
 python3 -I scripts/check_action_pins.py                          # every action pinned
 python3 -I scripts/check_lockfiles.py                            # every manifest locked
 python3 -I scripts/check_required_checks.py                      # branch protection names real jobs
+scripts/e2e.sh                                                   # the backend, the CLI and the page together (Go, Node, Chromium)
 ```
 
 Linters, as CI runs them (install shellcheck, actionlint and ruff first):
@@ -49,6 +50,7 @@ ruff check scripts
 | Specs | An untraced AC, an unanswered constitution article, a Done spec with open tasks |
 | Required checks | A name in `.github/required-checks` that no pull-request job has |
 | Attribution | An attribution line in the PR's commits, title or body |
+| End-to-end (`e2e` job) | The page, the CLI and the backend not sharing one list across a restart; a foreign `Host` answered |
 
 `docs/testing/README.md` lists every test and check, the parts' included. A finding that is right in general but wrong
 in one place is suppressed in that place with a comment that says why.

@@ -3,8 +3,9 @@
 
 Branch protection (`scripts/protect_branch.py`) requires every name in that file. A name GitHub never reports keeps
 every pull request waiting, so each name must be a job's `name:` (or its id, when it has no name) in a workflow under
-`.github/workflows/` that runs on `pull_request` without a `paths:` filter. Job names built from `${{ }}` expressions
-are skipped: their checks carry the expanded name.
+`.github/workflows/` that runs on `pull_request` with no `paths:` or `paths-ignore:` under `on.pull_request` (a
+step's `paths:` or a `push:` filter doesn't count). Job names built from `${{ }}` expressions are skipped: their
+checks carry the expanded name.
 
 Usage: python3 -I scripts/check_required_checks.py [ROOT]
 """
@@ -41,6 +42,18 @@ def job_names(text):
     return [n for n in names if "${{" not in n]
 
 
+def triggers(text):
+    """The workflow's top-level `on:` block, without the rest (a step's `paths:` is no trigger filter)."""
+    m = re.search(r"^[\"']?on[\"']?\s*:(.*?)(?=^[^\s#]|\Z)", text, re.MULTILINE | re.DOTALL)
+    return m.group(1) if m else ""
+
+
+def pr_filtered(on):
+    """Whether the `pull_request` trigger in an `on:` block has a paths filter (one under `push:` doesn't count)."""
+    m = re.search(r"^( *)pull_request\s*:[^\n]*\n((?:\1 +\S[^\n]*\n|\s*\n)*)", on + "\n", re.MULTILINE)
+    return bool(m and re.search(r"^\s*paths(-ignore)?\s*:", m.group(2), re.MULTILINE))
+
+
 def pr_checks(root):
     folder = os.path.join(root, ".github", "workflows")
     found = set()
@@ -49,8 +62,8 @@ def pr_checks(root):
             continue
         with open(os.path.join(folder, name), encoding="utf-8") as f:
             text = f.read()
-        if re.search(r"^\s*pull_request\s*:", text, re.MULTILINE) and not re.search(r"^\s*paths(-ignore)?\s*:",
-                                                                                   text, re.MULTILINE):
+        on = triggers(text)
+        if re.search(r"^\s*pull_request\s*:", on, re.MULTILINE) and not pr_filtered(on):
             found.update(job_names(text))
     return found
 

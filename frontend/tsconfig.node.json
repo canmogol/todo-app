@@ -22,5 +22,14 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "eslint.config.ts", "scripts", "e2e", "types"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.system.config.ts",
+    "eslint.config.ts",
+    "scripts",
+    "e2e",
+    "system",
+    "types"
+  ]
 }

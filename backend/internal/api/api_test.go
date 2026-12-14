@@ -2,7 +2,9 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -19,7 +21,8 @@ var defaults = config.Limits{MaxTitleLength: 200, MaxBodyBytes: 4096, MaxTodos: 
 func clock() time.Time { return time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC) }
 
 func newHandler(limits config.Limits, origins ...string) http.Handler {
-	return New(Options{Store: store.NewMemory(limits.MaxTodos, clock), Limits: limits, AllowedOrigins: origins})
+	return New(Options{Store: store.NewMemory(limits.MaxTodos, clock), Limits: limits, AllowedOrigins: origins,
+		AllowedHosts: []string{"127.0.0.1"}})
 }
 
 type answer struct {
@@ -344,6 +347,91 @@ func TestCORS(t *testing.T) {
 	}
 }
 
+// AC-07: the Host header must name an allowed host, against DNS rebinding.
+func TestHostHeader(t *testing.T) {
+	server := httptest.NewServer(New(Options{Store: store.NewMemory(10, clock), Limits: defaults,
+		AllowedOrigins: []string{"http://localhost:5173"}, AllowedHosts: []string{"localhost", "127.0.0.1", "::1",
+			"Todo.Example.invalid"}}))
+	defer server.Close()
+	_, port, _ := net.SplitHostPort(server.Listener.Addr().String())
+	for _, host := range []string{"localhost", "localhost:" + port, "LOCALHOST:1", "127.0.0.1", "127.0.0.1:" + port,
+		"[::1]:" + port, "[::1]", "todo.example.invalid", "TODO.example.invalid:80"} {
+		if a := doHost(t, server, "GET", "/api/todos", host); a.status != 200 {
+			t.Errorf("Host %q: %d %s", host, a.status, a.body)
+		}
+	}
+	for _, host := range []string{"rebind.example.invalid", "rebind.example.invalid:" + port, "localhost.",
+		"127.0.0.2", "[::ffff:127.0.0.1]", "0.0.0.0", "[fe80::1%25lo]", "todo.example.invalid.", "127.0.0.1.nip.io",
+		"localhost.rebind.example.invalid"} {
+		for _, req := range [][2]string{{"GET", "/api/todos"}, {"POST", "/api/todos"}, {"GET", "/health"},
+			{"OPTIONS", "/api/todos"}, {"DELETE", "/api/todos/1"}, {"GET", "/nothing"}} {
+			a := doHost(t, server, req[0], req[1], host, "Origin", "http://localhost:5173",
+				"Access-Control-Request-Method", "POST")
+			wantError(t, a, 421, "host_not_allowed", "")
+			if a.header.Get("Access-Control-Allow-Origin") != "" {
+				t.Errorf("Host %q %s %s got CORS headers", host, req[0], req[1])
+			}
+		}
+	}
+	if got := list(t, server); len(got) != 0 {
+		t.Fatalf("a refused request changed the list: %v", got)
+	}
+	none := httptest.NewServer(New(Options{Store: store.NewMemory(10, clock), Limits: defaults}))
+	defer none.Close()
+	wantError(t, doHost(t, none, "GET", "/health", "127.0.0.1"), 421, "host_not_allowed", "")
+}
+
+// doHost sends one request with the given Host header and header pairs.
+func doHost(t *testing.T, server *httptest.Server, method, path, host string, headers ...string) answer {
+	t.Helper()
+	req, err := http.NewRequest(method, server.URL+path, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	if method == "POST" {
+		req.Header.Set("Content-Type", "application/json")
+		req.Body = io.NopCloser(strings.NewReader(`{"title": "x"}`))
+	}
+	for i := 0; i+1 < len(headers); i += 2 {
+		req.Header.Set(headers[i], headers[i+1])
+	}
+	res, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return answer{res.StatusCode, res.Header, data}
+}
+
+// AC-02: a change the store couldn't save is a 500 in the error shape, and the list is as it was.
+func TestAFailedSaveIs500AndChangesNothing(t *testing.T) {
+	fail := false
+	st, err := store.NewSaved(10, clock, store.State{}, func(store.State) error {
+		if fail {
+			return errors.New("disk full")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(New(Options{Store: st, Limits: defaults, AllowedHosts: []string{"127.0.0.1"}}))
+	defer server.Close()
+	kept := create(t, server, "kept")
+	fail = true
+	wantError(t, do(t, server, "POST", "/api/todos", "application/json", `{"title": "lost"}`), 500, "internal", "")
+	wantError(t, do(t, server, "PATCH", "/api/todos/"+kept.ID, "application/json", `{"done": true}`), 500, "internal", "")
+	wantError(t, do(t, server, "DELETE", "/api/todos/"+kept.ID, "", ""), 500, "internal", "")
+	if got := list(t, server); len(got) != 1 || got[0] != kept {
+		t.Fatalf("a failed save changed the list: %+v", got)
+	}
+}
+
 func TestCommonHeaders(t *testing.T) {
 	server := httptest.NewServer(newHandler(defaults))
 	defer server.Close()
@@ -368,7 +456,7 @@ func FuzzCreateTodo(f *testing.F) {
 	f.Fuzz(func(t *testing.T, body []byte) {
 		h := newHandler(limits)
 		for range 4 { // the fourth create of a valid title meets the limit
-			req := httptest.NewRequest("POST", "/api/todos", strings.NewReader(string(body)))
+			req := httptest.NewRequest("POST", "http://127.0.0.1:8080/api/todos", strings.NewReader(string(body)))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -387,8 +475,7 @@ func checkCreateAnswer(t *testing.T, body []byte, status int, got []byte, limits
 		if err := dec.Decode(&todo); err != nil || todo.ID == "" || todo.Done || todo.CreatedAt == "" {
 			t.Fatalf("%q: 201 with %s", body, got)
 		}
-		if todo.Title == "" || strings.TrimSpace(todo.Title) != todo.Title || strings.IndexFunc(todo.Title, forbidden) >= 0 ||
-			len([]rune(todo.Title)) > limits.MaxTitleLength {
+		if !store.ValidTitle(todo.Title, limits.MaxTitleLength) {
 			t.Fatalf("%q: stored a bad title %q", body, todo.Title)
 		}
 	case http.StatusBadRequest, http.StatusConflict, http.StatusRequestEntityTooLarge:

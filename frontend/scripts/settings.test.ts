@@ -21,8 +21,8 @@ describe("settings", () => {
     expect(DEFAULT_API_URL).toBe("http://127.0.0.1:8080");
     expect(apiBaseUrl(undefined)).toBe("http://127.0.0.1:8080");
     // The backend's defaults: HOST 127.0.0.1, PORT 8080.
-    expect(backendConfig).toMatch(/return "127\.0\.0\.1", nil/);
-    expect(backendConfig).toMatch(/number\(getenv, "PORT", 8080,/);
+    expect(backendDefault("DefaultHost")).toBe("127.0.0.1");
+    expect(backendConfig).toMatch(/const DefaultPort = 8080\n/);
   });
 
   it("lets the page connect to the default API origin and nothing else", () => {
