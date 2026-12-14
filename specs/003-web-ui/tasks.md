@@ -26,7 +26,7 @@ Each group leaves the project building with its tests passing. A bug fix's test 
 - [x] T012 [P] `frontend/README.md`, `docs/testing/README.md`, `docs/threat-model.md` (AC-11)
 - [x] T013 [P] D-012 in `product/decisions.md`; AC-08 and the Phase 2 gate say the browser checks use the real backend (AC-08)
 - [x] T014 `npm run check`, `npm run e2e`, the common checks and the manual dev-server check locally; tick the roadmap (AC-01 to AC-11)
-- [ ] T015 CI green (AC-01 to AC-11)
+- [x] T015 CI green (AC-01 to AC-11)
 
 ## Traceability
 

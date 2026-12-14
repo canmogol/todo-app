@@ -63,7 +63,7 @@ Spec: `spec.md` · Status: Accepted · Created: 2026-12-14
 - [x] `npm run e2e` locally, with the backend from `backend/`
 - [x] Common checks: script tests and the four `scripts/check_*.py`
 - [x] Manual: `npm run dev` against the backend with its default `ALLOWED_ORIGINS`; add, complete, delete
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 
