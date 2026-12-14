@@ -1,0 +1,80 @@
+# The backend's heavier checks: known vulnerabilities (govulncheck) nightly and when the module files change, and
+# fuzzing nightly. Neither blocks ordinary pull requests.
+name: backend nightly
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  pull_request:
+    paths:
+      - backend/go.mod
+      - backend/go.sum
+      - .github/workflows/backend-nightly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-nightly-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  vulnerabilities:
+    name: backend vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: govulncheck
+        run: go tool govulncheck ./...
+
+  fuzz:
+    name: backend fuzz
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FUZZTIME: 3m
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # Every FuzzXxx in every package, one after the other. A finding lands in testdata/fuzz/; commit it as a seed.
+      - name: Fuzz each target
+        run: |
+          set -euo pipefail
+          go test -list '^Fuzz' ./... |
+            awk '/^Fuzz/ { f[++n] = $1 } /^ok/ { for (i = 1; i <= n; i++) print $2, f[i]; n = 0 }' |
+            while read -r pkg target; do
+              echo "== $pkg $target"
+              go test -run '^$' -fuzz "^${target}\$" -fuzztime "$FUZZTIME" "$pkg"
+            done
+
+      - name: Keep the failing inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings
+          path: backend/**/testdata/fuzz/
+          if-no-files-found: ignore

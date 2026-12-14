@@ -1,0 +1,18 @@
+# The CLI's toolchain for its workflows (cli.yml, cli-nightly.yml, cli-release.yml): Go as cli/go.mod names it, with
+# the module cache keyed on cli/go.sum. staticcheck and govulncheck are tools of the module, so they need nothing here.
+name: cli-setup
+description: Go for the CLI, and the CodeQL settings for its language
+outputs:
+  codeql-language:
+    description: CodeQL's name for the CLI's language
+    value: go
+  codeql-build-mode:
+    description: How CodeQL reads the code; manual means the workflow runs cli/scripts/build.sh
+    value: manual
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: cli/go.mod
+        cache-dependency-path: cli/go.sum

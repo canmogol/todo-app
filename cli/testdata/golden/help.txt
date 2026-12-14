@@ -1,0 +1,15 @@
+The project's command-line program
+
+Usage:
+  to-do [flags]
+  to-do [command]
+
+Available Commands:
+  hello       Print a greeting
+  help        Help about any command
+
+Flags:
+  -h, --help      help for to-do
+  -v, --version   version for to-do
+
+Use "to-do [command] --help" for more information about a command.

@@ -1,0 +1,51 @@
+# Weekly version updates. Every action is pinned to a commit SHA with its release as a comment; Dependabot moves both.
+# The backend, frontend and cli templates add their ecosystems (maven, gomod, npm, cargo) below.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  # The backend's Go modules, the tools in its go.mod included: minor and patch together, majors alone.
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend-go:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Minor and patch updates in one PR; majors each in their own.
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+        patterns: ["*"]
+        exclude-patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "vite", "@vitejs/*"]
+      # React and its types move together; Vite and its plugin too.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      vite:
+        patterns: ["vite", "@vitejs/*"]
+  # The CLI's composite action, which pins its toolchain's setup action.
+  - package-ecosystem: github-actions
+    directory: /.github/actions/cli-setup
+    schedule:
+      interval: weekly
+  # The CLI's Go modules, staticcheck and govulncheck included (they are tools of the module).
+  - package-ecosystem: gomod
+    directory: /cli
+    schedule:
+      interval: weekly
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

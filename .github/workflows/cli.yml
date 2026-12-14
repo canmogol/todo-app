@@ -1,0 +1,89 @@
+# The CLI's checks (cli/) on both Linux targets: format, lint, vulnerability scan, tests, a build with a smoke run of
+# the binary (cli/scripts/check.sh), and the release pieces against that build (cli/scripts/release-check.sh). CodeQL
+# reads the CLI's code on pushes, pull requests and weekly. The stack's tools come from .github/actions/cli-setup.
+name: cli
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: cli (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-amd64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/cli-setup
+
+      - name: Checks, tests, build and smoke run
+        run: cli/scripts/check.sh
+
+      - name: Release pieces
+        run: cli/scripts/release-check.sh
+
+  # The one check branch protection requires (.github/required-checks): green only when every target passed.
+  cli:
+    name: cli
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every target passed
+        env:
+          RESULT: ${{ needs.build.result }}
+        run: |
+          echo "cli targets: $RESULT"
+          test "$RESULT" = success
+
+  codeql:
+    name: cli codeql
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: setup
+        uses: ./.github/actions/cli-setup
+
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ steps.setup.outputs.codeql-language }}
+          build-mode: ${{ steps.setup.outputs.codeql-build-mode }}
+          queries: security-extended
+
+      - name: Build for CodeQL
+        if: steps.setup.outputs.codeql-build-mode == 'manual'
+        run: cli/scripts/build.sh
+
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: cli

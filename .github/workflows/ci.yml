@@ -1,0 +1,93 @@
+# The common checks every project gets: linters on the scripts and workflows, the scripts' own tests, pinned actions,
+# lockfiles, spec traceability and, on pull requests, no attribution lines. The backend, frontend and cli templates
+# add their own jobs next to this one.
+name: ci
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  common:
+    name: common
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    # Each linter is a pinned release, checked against its SHA-256 before it runs.
+    env:
+      SHELLCHECK_VERSION: v0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      RUFF_VERSION: 0.17.6
+      RUFF_SHA256: 94b33791f48cd54ab35ad673a443a5c001d3e6d87effeaba9899070b700d45f3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the linters
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lint/bin" && cd "$RUNNER_TEMP/lint"
+          curl -fsSLo sc.tar.xz "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          curl -fsSLo al.tar.gz "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo ruff.tar.gz "https://github.com/astral-sh/ruff/releases/download/$RUFF_VERSION/ruff-x86_64-unknown-linux-gnu.tar.gz"
+          printf '%s  %s\n' "$SHELLCHECK_SHA256" sc.tar.xz "$ACTIONLINT_SHA256" al.tar.gz "$RUFF_SHA256" ruff.tar.gz | sha256sum -c -
+          tar -xJf sc.tar.xz && mv "shellcheck-$SHELLCHECK_VERSION/shellcheck" bin/
+          tar -xzf al.tar.gz actionlint && mv actionlint bin/
+          tar -xzf ruff.tar.gz && mv ruff-x86_64-unknown-linux-gnu/ruff bin/
+          echo "$RUNNER_TEMP/lint/bin" >> "$GITHUB_PATH"
+
+      - name: shellcheck
+        run: |
+          mapfile -t files < <(git ls-files '*.sh' '.githooks/*')
+          shellcheck -S warning "${files[@]}"
+
+      - name: actionlint
+        env:
+          SHELLCHECK_OPTS: -S warning
+        run: actionlint
+
+      - name: ruff
+        run: ruff check scripts
+
+      - name: script tests
+        run: python3 -m unittest discover -s scripts/tests -t scripts/tests
+
+      - name: action pins
+        run: python3 -I scripts/check_action_pins.py .
+
+      - name: lockfiles
+        run: python3 -I scripts/check_lockfiles.py .
+
+      - name: specs
+        run: python3 -I scripts/check_specs.py .
+
+      - name: required checks
+        run: python3 -I scripts/check_required_checks.py .
+
+      # Dependabot's bodies quote upstream release notes, which the project doesn't write.
+      - name: attribution
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 -I scripts/guard.py check-commits "$BASE" "$HEAD"
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" | python3 -I scripts/guard.py check-text -

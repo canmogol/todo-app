@@ -1,0 +1,89 @@
+# Testing
+
+Every test and check in To Do, where it runs and what it fails on, and what isn't tested and why. A spec that
+adds a test or a check adds its row here (constitution Articles III and IV).
+
+Last updated: 2026-12-14
+
+## Tests
+
+| Layer | What | Where | Runs |
+| --- | --- | --- | --- |
+| Script tests | The checks and guards in `scripts/` against small trees and real git repositories | `scripts/tests/` | CI `common` job, every PR |
+| Backend unit | Settings and their limits, the greeting rule | `backend/internal/*/*_test.go` | CI `backend`, every PR |
+| Backend HTTP | `GET /health` and `GET /api/hello` through a real server (`httptest`) | `backend/internal/api/api_test.go` | CI `backend`, every PR |
+| Backend fuzz seeds | `FuzzGreeting`'s seeds and `testdata/fuzz/` findings, replayed by `go test` | `backend/internal/api/` | CI `backend`, every PR |
+| Backend fuzzing | Every `FuzzXxx` for 3 minutes | `.github/workflows/backend-nightly.yml` | Nightly |
+| Backend architecture | `os/exec`, `os.Getenv` and outbound `net/http` or `net.Dial` only in their own packages | `backend/internal/archtest/` | CI `backend`, every PR |
+| Unit (frontend) | The page's states (result, HTTP error, unreachable API, hostile text shown as text), the response parser (with fast-check property cases), the API URL setting, the dist checks | `frontend/src/*.test.ts(x)`, `frontend/scripts/*.test.ts` (Vitest, Testing Library) | CI `frontend` job, every PR |
+| Browser (frontend) | Playwright on Chromium against `vite preview` of the production build: the result at 360, 768 and 1280 px, the error state, axe accessibility scan before and after a check, the security headers, CSP blocking an unlisted origin and inline script. The API is answered by `page.route`, so no backend or network. Screenshots and traces of failures are uploaded as the `playwright-report` artifact | `frontend/e2e/` | CI `frontend` job, every PR (unlike projects that keep browser checks manual, these run in CI) |
+| Binary | `cli/scripts/smoke.sh`: the built binary's help against `cli/testdata/golden/`, `--version`, text and JSON output, exit codes 0, 1 and 2 | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
+| Release pieces | `cli/scripts/release-check.sh`: archive layout and modes, reproducible archive, `SHA256SUMS`, `install.sh` from `file://` with no `gh`, a stand-in `gh` (verifies, refuses, logged out), `--require-attestation`, a tampered archive, a missing checksum line, `http://` | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
+| Unit (Go CLI) | Greeting, JSON output, version, every usage error, a failed write (`internal/cli/cli_test.go`) | `cli/internal/cli/` | CI `cli` jobs, every PR (`go test -race`) |
+| Architecture (Go CLI) | `internal/cli` imports no `os/exec`, `net`, `syscall`, `unsafe` or `log` and never calls `os.Exit` | `cli/internal/cli/architecture_test.go` | Every PR |
+| Binary (Go CLI) | `go test` builds the binary and checks help against the golden files, `--version` against `VERSION`, exit codes | `cli/main_test.go` | Every PR |
+| Fuzz seeds (Go CLI) | `FuzzHelloJSON` seeds and saved findings replayed | `cli/internal/cli/` | Every PR |
+| Fuzzing (Go CLI) | `FuzzHelloJSON`: any accepted name gives one line of valid JSON with the greeting | `cli/scripts/nightly.sh` | Nightly (`cli-nightly`) |
+
+## Checks
+
+| Check | Where | Fails on |
+| --- | --- | --- |
+| shellcheck `-S warning` | CI `common` | Warnings in `*.sh` and `.githooks/*` |
+| actionlint (with shellcheck on `run:` blocks) | CI `common` | Workflow errors |
+| ruff (`ruff.toml`) | CI `common` | Findings in `scripts/` |
+| `scripts/check_action_pins.py` | CI `common` | A `uses:` not pinned to a full commit SHA with `# vX.Y.Z` |
+| `scripts/check_lockfiles.py` | CI `common`, `pre-commit` hook | A manifest without its lockfile; a floating Maven version |
+| `scripts/check_specs.py` | CI `common` | An untraced AC or task, an unanswered constitution article, a Done spec with open tasks |
+| `scripts/check_required_checks.py` | CI `common` | A name in `.github/required-checks` that no pull-request job has |
+| `scripts/guard.py check-commits`, `check-text` | CI `common`, pull requests | Attribution lines in the PR's commits, title or body |
+| `scripts/guard.py` git hooks and agent hook | Locally | Commits and pushes to `master`, force pushes, `--no-verify`, attribution; an agent running `protect_branch.py` or changing branch protection; `gh pr merge` under `merge: person` |
+| Branch protection (`scripts/protect_branch.py`, run once by a developer) | GitHub | A merge without a PR or without the required checks, a force push, deleting `master` |
+| `gofmt -l` | CI `backend` (`backend/check.sh`) | A file not in gofmt's format |
+| `go mod verify` | CI `backend` | A downloaded module that differs from `go.sum` |
+| `go vet` | CI `backend` | Its findings |
+| staticcheck (pinned as a `tool` in `backend/go.mod`) | CI `backend` | Its findings |
+| `go test -race` | CI `backend` | A failing test or a data race |
+| Coverage (`go tool cover`) | CI `backend` job summary | Nothing: a report |
+| govulncheck (pinned as a `tool` in `backend/go.mod`) | CI `backend vulnerabilities`: nightly and when `go.mod` or `go.sum` change | A known vulnerability in code the backend calls |
+| CodeQL `go`, `security-extended` | CI `backend codeql`: PRs touching `backend/`, pushes, weekly | Its alerts (code scanning) |
+| Prettier `--check` | CI `frontend` | A file not formatted as `frontend/.prettierrc.json` says |
+| ESLint, `--max-warnings=0` (typescript-eslint strict type-checked, react-hooks, jsx-a11y strict, no `dangerouslySetInnerHTML`) | CI `frontend` | Any finding |
+| `tsc -b` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) | CI `frontend` | A type error |
+| `npm ci` with `ignore-scripts` (`frontend/.npmrc`) | CI `frontend` | A lockfile out of step with `package.json`; no dependency install script runs |
+| `npm run check:dist` (`frontend/scripts/check-dist.ts`) | CI `frontend` | An inline `<script>`, an `on…=` handler or `javascript:` URL in the build; a missing or unsafe CSP meta tag; JavaScript over 80 kB or CSS over 5 kB gzip. The sizes go to the job summary |
+| `npm audit --audit-level=high` | CI `frontend audit`, every PR and nightly | A high or critical advisory in any npm dependency |
+| CodeQL `javascript-typescript`, `security-extended` | CI `frontend codeql`, every PR and nightly | A code scanning alert (results in the Security tab) |
+| Dependabot `npm` (`/frontend`), weekly | GitHub | — (opens PRs: minor and patch grouped, React and Vite each grouped, majors alone) |
+| CodeQL `security-extended` on the CLI | CI `cli codeql`: pushes, PRs, weekly | Alerts in code scanning |
+| `cli/scripts/release-version.sh` | `cli-release` workflow, on a tag | A tag that isn't `vX.Y.Z`, differs from the CLI's version, or has no `cli/docs/releases/vX.Y.Z.md` |
+| Release build | `cli-release` workflow, on a tag | `--version` not the tag's version; a failing smoke run or release check on either target |
+| `go mod tidy -diff`, `go mod verify` | CI `cli` jobs | `go.mod`/`go.sum` not tidy; a module that doesn't match `go.sum` |
+| `gofmt -l` | CI `cli` jobs | An unformatted file |
+| `go vet` | CI `cli` jobs | Any finding |
+| staticcheck (`go tool staticcheck`) | CI `cli` jobs | Any finding |
+| govulncheck (`go tool govulncheck`) | CI `cli` jobs | A known vulnerability in code the CLI reaches |
+| Reproducible build | CI `cli` jobs | Two builds of one tree with different SHA-256 |
+
+## Manual checks
+
+Checks that need a person or a real device, run on request, after the changes named here and before each release.
+
+| Check | When | How |
+| --- | --- | --- |
+| The page in Firefox and Safari at 360 and 1280 px | Before a release, after a layout change | `npm run build && npm run preview`, open `http://localhost:4173` |
+| Install a release candidate on a clean Linux machine (amd64 and arm64) with `install.sh --require-attestation`, then run `--help`, `--version`, `hello` | Before each release | `cli/docs/releasing.md` |
+
+## Not done and why
+
+| Not done | Why | Instead |
+| --- | --- | --- |
+| Backend mutation testing | No maintained Go mutation tool to pin yet | Fuzzing and the HTTP tests |
+| Backend OpenAPI contract test | The sample has two endpoints; add the contract with the first real one | HTTP tests on the responses |
+| WebKit and Firefox in the CI browser checks | Each adds a browser download and about a minute per run, for one page with no engine-specific code | Chromium in CI; the manual check above. Add a project in `frontend/playwright.config.ts` when the UI grows |
+| Mutation testing (Stryker) | Cheap to add, little to mutate in a one-page template | Add it nightly when the frontend has logic worth it |
+| A typed client checked against the backend's API contract | The backend templates have no API contract file yet | `parseHealth` checks the shape at runtime |
+| macOS and Windows builds of the CLI | Linux only for now | linux-amd64 and linux-arm64 in CI and releases |
+| Interactive (pseudo-terminal) checks | The sample CLI has no interactive screen | Add a recorded-input pseudo-terminal check with the first interactive command |
+| Mutation testing (Go CLI) | No maintained Go mutation tool fits a nightly job yet | Fuzzing nightly; unit tests on every exit path |
+| End-to-end check of the backend, the page and the CLI together | The parts don't share a contract yet | Each part's own tests; Phase 4 adds the end-to-end check (`product/roadmap.md`) |

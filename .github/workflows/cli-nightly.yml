@@ -1,0 +1,29 @@
+# The CLI's nightly checks, too slow for pull requests (cli/scripts/nightly.sh says which: fuzzing, mutation testing,
+# reports). They never run on pull requests; a failure shows on the run in the Actions tab.
+name: cli-nightly
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    name: cli nightly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/cli-setup
+
+      - name: Nightly checks
+        env:
+          # Read by the Java stack only, for OWASP dependency-check's NVD download; without it that scan is skipped.
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: cli/scripts/nightly.sh

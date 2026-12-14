@@ -1,0 +1,8 @@
+# The CI jobs that must pass before a pull request can merge into master, one job name per line.
+# scripts/protect_branch.py makes them required on GitHub; scripts/check_required_checks.py keeps them matching the
+# workflows. Each part's template adds its job below.
+common
+backend
+# Appended to the project's .github/required-checks by new-project.sh: the cli workflow's summary job, green
+# only when both Linux targets passed. CodeQL (cli codeql) is left out: it needs code scanning on the repository.
+cli
