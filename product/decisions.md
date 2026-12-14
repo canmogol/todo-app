@@ -24,11 +24,11 @@ Last updated: 2026-12-14
 | D-010 | The CLI binary is `todo`, with `undo`; every API error exits 1; `list` shows the API's IDs | Accepted |
 | D-011 | The CLI refuses plain `http://` to a host that isn't loopback unless `--insecure` is given | Accepted |
 | D-012 | The web UI's browser checks run against the real backend built in CI; a stubbed API only for the error states | Accepted |
-| D-013 | The list is kept in one JSON data file (`DATA_FILE`, default under the XDG data folder), rewritten atomically, refused unless it is the user's own; IDs never reused across restarts | Proposed |
-| D-014 | The API answers only requests whose `Host` is in `ALLOWED_HOSTS` (default the loopback names plus `HOST`); others get 421 `host_not_allowed` | Proposed |
-| D-015 | Write and idle timeouts are settings: `WRITE_TIMEOUT_SECONDS` 10 (1–300), `IDLE_TIMEOUT_SECONDS` 60 (1–3600) | Proposed |
-| D-016 | A backend setting that is set but empty stops the server at start | Proposed |
-| D-017 | The end-to-end check is one Playwright test that drives the built page and runs the CLI and backend binaries with their defaults, in a required `e2e` job | Proposed |
+| D-013 | The list is kept in one JSON data file (`DATA_FILE`, default under the XDG data folder), rewritten atomically, refused unless it is the user's own; IDs never reused across restarts | Accepted |
+| D-014 | The API answers only requests whose `Host` is in `ALLOWED_HOSTS` (default the loopback names plus `HOST`); others get 421 `host_not_allowed` | Accepted |
+| D-015 | Write and idle timeouts are settings: `WRITE_TIMEOUT_SECONDS` 10 (1–300), `IDLE_TIMEOUT_SECONDS` 60 (1–3600) | Accepted |
+| D-016 | A backend setting that is set but empty stops the server at start | Accepted |
+| D-017 | The end-to-end check is one Playwright test that drives the built page and runs the CLI and backend binaries with their defaults, in a required `e2e` job | Accepted |
 
 ---
 
@@ -213,8 +213,7 @@ swapped file for the user to look at.
 **Rejected.** Persistence only when `DATA_FILE` is set (a restart would still lose the list by default); a JSON Lines
 log (needs compaction); SQLite (a dependency); following symbolic links; fixing a wide mode with `chmod`.
 
-**Source.** Spec 005, open questions 1 to 4, 2026-12-14. Proposed: recommended in the spec and built; the user
-confirms.
+**Source.** Spec 005, open questions 1 to 4, 2026-12-14. Accepted: the user confirmed the recommended answers, 2026-12-14.
 
 ## D-014 — The `Host` allow-list
 
@@ -231,7 +230,7 @@ that name.
 the check off, Article VIII); loopback names only, with no `HOST` (a server on a LAN address would refuse its own
 address).
 
-**Source.** Spec 005, open question 5, 2026-12-14; the threat model's DNS rebinding item. Proposed.
+**Source.** Spec 005, open question 5, 2026-12-14; the threat model's DNS rebinding item. Accepted: the user confirmed it, 2026-12-14.
 
 ## D-015 — Write and idle timeouts
 
@@ -245,7 +244,7 @@ have ranges and can't be turned off (D-006).
 **Rejected.** Fixed values in code (every other limit is a setting); a separate header timeout (one read timeout is
 enough for this API).
 
-**Source.** Spec 005, open question 6, 2026-12-14. Proposed.
+**Source.** Spec 005, open question 6, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
 
 ## D-016 — Set but empty settings are refused
 
@@ -257,7 +256,7 @@ same.
 
 **Rejected.** Empty means the default (the old behaviour).
 
-**Source.** Spec 005, open question 7, 2026-12-14. Proposed.
+**Source.** Spec 005, open question 7, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
 
 ## D-017 — The end-to-end check
 
@@ -272,7 +271,7 @@ test keeps one list across all three parts.
 **Rejected.** One job per pair (`e2e-frontend`, `e2e-cli`, as in the templates): this app already runs each client
 against the backend, and the gap was all three together; a shell script with `curl` (no page).
 
-**Source.** Spec 005, open question 8, 2026-12-14. Proposed.
+**Source.** Spec 005, open question 8, 2026-12-14. Accepted: the user confirmed it, 2026-12-14.
 
 ---
 
@@ -299,8 +298,8 @@ against the backend, and the gap was all three together; a shell script with `cu
 | Q17 | IDs in `list`: the API's or short positions? | The API's, as they are | `done` and `rm` must hit the right item | D-010 |
 | Q18 | Plain `http://` to a non-loopback host: allow or refuse without `--insecure`? | Refuse unless `--insecure` | The list in clear text on a network | D-011 |
 | Q19 | Web UI browser checks: a stubbed API or the real backend? | The real backend built in CI; a stub for the error states | A stub can't show the parts drifting apart | D-012 |
-| Q20 | Where and how is the list kept across restarts? | Proposed: one JSON file at `DATA_FILE` (default under the XDG data folder, `none` for memory), atomic rewrite, 0600, refused unless it is the user's own; `last` keeps IDs unique | US-4.2; what a crash or another user can do to the list | D-013 |
-| Q21 | Which `Host` names does the API answer, and how does it refuse others? | Proposed: `ALLOWED_HOSTS`, default loopback plus `HOST`; 421 `host_not_allowed` | DNS rebinding | D-014 |
-| Q22 | Which server timeouts are settings? | Proposed: write 10 s and idle 60 s, next to the read timeout | Slow and idle clients | D-015 |
-| Q23 | A setting set but empty: default or refused? | Proposed: refused | A blank value meaning the default by accident | D-016 |
-| Q24 | The end-to-end check: one test of all three parts or one job per pair? | Proposed: one Playwright test with the built binaries, a required `e2e` job | The Phase 4 gate | D-017 |
+| Q20 | Where and how is the list kept across restarts? | Accepted: one JSON file at `DATA_FILE` (default under the XDG data folder, `none` for memory), atomic rewrite, 0600, refused unless it is the user's own; `last` keeps IDs unique | US-4.2; what a crash or another user can do to the list | D-013 |
+| Q21 | Which `Host` names does the API answer, and how does it refuse others? | Accepted: `ALLOWED_HOSTS`, default loopback plus `HOST`; 421 `host_not_allowed` | DNS rebinding | D-014 |
+| Q22 | Which server timeouts are settings? | Accepted: write 10 s and idle 60 s, next to the read timeout | Slow and idle clients | D-015 |
+| Q23 | A setting set but empty: default or refused? | Accepted: refused | A blank value meaning the default by accident | D-016 |
+| Q24 | The end-to-end check: one test of all three parts or one job per pair? | Accepted: one Playwright test with the built binaries, a required `e2e` job | The Phase 4 gate | D-017 |

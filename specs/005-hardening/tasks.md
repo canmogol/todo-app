@@ -27,7 +27,7 @@ Each group leaves the project building with its tests passing. A bug fix's test 
 
 ## Group 5 — Docs and finish
 - [x] T013 [P] `backend/README.md`, `frontend/README.md`, `docs/testing/README.md`, `docs/threat-model.md`, `product/plan.md`, `product/tech-stack.md`, `CONTRIBUTING.md` (AC-11)
-- [x] T014 [P] D-013 to D-017 (Proposed) in `product/decisions.md`, with Q rows (AC-01, AC-04, AC-06, AC-07, AC-11)
+- [x] T014 [P] D-013 to D-017 (Accepted 2026-12-14) in `product/decisions.md`, with Q rows (AC-01, AC-04, AC-06, AC-07, AC-11)
 - [x] T015 The local checks and the manual check in `plan.md`; tick the roadmap (AC-01 to AC-11)
 - [x] T016 CI green (AC-01 to AC-11)
 

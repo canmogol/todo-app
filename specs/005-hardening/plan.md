@@ -33,7 +33,7 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 | Article | Answer | Pass |
 | --- | --- | --- |
 | I Spec before code | Every task in `tasks.md` names an AC of this spec | Yes |
-| II Docs are the truth | Follows D-003 to D-012; D-013 to D-017 record the open questions' recommended answers as Proposed, for the user to confirm; D-005 is extended (IDs never reused across restarts), not changed | Yes |
+| II Docs are the truth | Follows D-003 to D-012; D-013 to D-017 record the open questions' recommended answers, Accepted by the user 2026-12-14, for the user to confirm; D-005 is extended (IDs never reused across restarts), not changed | Yes |
 | III Tests prove ACs | Every AC has a Go, Python or Playwright test, or the finish-step doc check (AC-09, AC-11). Timeout tests wait at most 400 ms, with the reason on the line | Yes |
 | IV Tools find problems | Architecture rules for `internal/filestore` and `NewSaved`; the `e2e` job is required; a browser test of rebinding itself and macOS runs are under "Not done and why" | Yes |
 | V Pinned supply chain | No new dependency. The new workflow uses actions already pinned in the repository (checkout, setup-node, cache, upload-artifact, setup-go through `backend-setup`) | Yes |

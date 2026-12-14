@@ -86,8 +86,8 @@ Every setting, old and new, that is set but empty stops the server at start (it 
 
 ## Open questions
 
-Each has the recommended answer this spec implements; a lead confirms them with the user, and a different answer is a
-follow-up change.
+Each has the recommended answer this spec implements. The user confirmed all eight on 2026-12-14 (D-013 to D-017,
+Accepted).
 
 | # | Question | Recommended answer (implemented) | Options | Decision |
 | --- | --- | --- | --- | --- |
