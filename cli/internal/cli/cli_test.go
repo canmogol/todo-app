@@ -436,10 +436,15 @@ type brokenWriter struct{}
 func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
 
 func TestAFailedWriteExitsOne(t *testing.T) {
-	a := newAPI(t, milk)
+	a := newAPI(t, milk, client.Todo{ID: "8", Title: "x", CreatedAt: "2026-12-14T09:00:00Z"})
 	var errOut bytes.Buffer
-	code := Run("todo", "1.2.3", []string{"--api-url", a.URL, "list"}, noEnv, brokenWriter{}, &errOut)
-	if code != ExitFailure || !strings.Contains(errOut.String(), "disk full") {
-		t.Fatalf("got %d %q", code, errOut.String())
+	for _, args := range [][]string{{"--api-url", a.URL, "list"}, {"--api-url", a.URL, "--json", "rm", "7"},
+		{"--version"}, {"--help"}, {"add", "--help"}} {
+		errOut.Reset()
+		code := Run("todo", "1.2.3", args, noEnv, brokenWriter{}, &errOut)
+		if code != ExitFailure || !strings.HasPrefix(errOut.String(), "todo: writing the output: disk full\n") ||
+			strings.Contains(errOut.String(), "Usage:") {
+			t.Errorf("%q: got %d %q", args, code, errOut.String())
+		}
 	}
 }

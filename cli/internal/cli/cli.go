@@ -43,11 +43,16 @@ func (f failure) Unwrap() error { return f.err }
 // Run runs the program with args (without the program's name) and returns its exit code. getenv reads the
 // environment (os.Getenv in main).
 func Run(name, version string, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
-	root := newRoot(name, version, getenv, stdout)
-	root.SetOut(stdout)
+	out := &recordingWriter{w: stdout}
+	root := newRoot(name, version, getenv, out)
+	root.SetOut(out)
 	root.SetErr(stderr)
 	root.SetArgs(args)
 	cmd, err := root.ExecuteC()
+	if out.err != nil {
+		// cobra ignores a failed write of --help and reports one of --version as a usage error; either is exit 1.
+		err = failure{fmt.Errorf("writing the output: %w", out.err)}
+	}
 	if err == nil {
 		return ExitOK
 	}
@@ -61,6 +66,20 @@ func Run(name, version string, args []string, getenv func(string) string, stdout
 	}
 	_, _ = fmt.Fprint(stderr, "\n"+cmd.UsageString())
 	return ExitUsage
+}
+
+// recordingWriter keeps the first error a write to stdout gave.
+type recordingWriter struct {
+	w   io.Writer
+	err error
+}
+
+func (r *recordingWriter) Write(p []byte) (int, error) {
+	n, err := r.w.Write(p)
+	if err != nil && r.err == nil {
+		r.err = err
+	}
+	return n, err
 }
 
 // settings are the global flags.
