@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { closeSync, fstatSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -104,8 +104,13 @@ test("the page, the CLI and the backend share one list that survives a restart",
 
   await test.step("the backend restarts and keeps both, in a file only the user can read", async () => {
     await stopBackend();
-    expect(statSync(dataFile).mode & 0o777).toBe(0o600);
-    expect(readFileSync(dataFile, "utf8")).toContain('"title": "Written by the page"');
+    const fd = openSync(dataFile, "r"); // one open file for the mode and the content
+    try {
+      expect(fstatSync(fd).mode & 0o777).toBe(0o600);
+      expect(readFileSync(fd, "utf8")).toContain('"title": "Written by the page"');
+    } finally {
+      closeSync(fd);
+    }
     await startBackend();
     await page.reload();
     await expect(page.getByRole("checkbox", { name: "Written by the CLI" })).not.toBeChecked();
