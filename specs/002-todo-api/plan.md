@@ -54,7 +54,7 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 - [x] `go test -run '^$' -fuzz '^FuzzCreateTodo$' -fuzztime 30s ./internal/api`
 - [x] Common checks: script tests and the four `scripts/check_*.py`
 - [x] Manual: the server on `127.0.0.1`, `curl` create, list, patch, unknown path; a bad `HOST` stops it
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 

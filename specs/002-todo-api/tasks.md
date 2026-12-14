@@ -26,7 +26,7 @@ Each group leaves the project building with its tests passing. A bug fix's test 
 - [x] T012 [P] `backend/README.md`, `docs/testing/README.md`, `docs/threat-model.md`, `product/plan.md`, `product/tech-stack.md` (AC-14)
 - [x] T013 [P] Answers in specs 002, 003 and 004; D-003 to D-011 in `product/decisions.md` (AC-14)
 - [x] T014 `backend/check.sh`, a fuzz run and the common checks locally; tick the roadmap (AC-01 to AC-16)
-- [ ] T015 CI green (AC-01 to AC-16)
+- [x] T015 CI green (AC-01 to AC-16)
 
 ## Traceability
 
