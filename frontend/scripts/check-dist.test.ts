@@ -19,6 +19,9 @@ describe("inlineProblems", () => {
     '<script src="/a.js">alert(1)</script>',
     '<button onclick="go()">Go</button>',
     '<a href="javascript:go()">Go</a>',
+    // End tags browsers accept although they carry whitespace or junk before the ">" (CodeQL js/bad-tag-filter).
+    "<script>alert(1)</script\t\n bar>",
+    "<SCRIPT>alert(1)</SCRIPT foo>",
   ])("refuses %s", (html) => {
     expect(inlineProblems(html)).not.toEqual([]);
   });

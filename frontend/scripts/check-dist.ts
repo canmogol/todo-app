@@ -12,7 +12,8 @@ import { gzipSync } from "node:zlib";
 /** Gzip bytes allowed per asset kind. Raise one only in the spec that needs it, with the reason in its plan. */
 export const BUDGET: Readonly<Record<"js" | "css", number>> = { js: 80_000, css: 5_000 };
 
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+// The end tag allows anything up to ">", as browsers do ("</script\t\n bar>" still ends the script).
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const HANDLER = /<[^>]+\son[a-z]+\s*=/i;
 const JS_URL = /\b(?:href|src|action)\s*=\s*["']?\s*javascript:/i;
 const META = /<meta\b[^>]*>/gi;
