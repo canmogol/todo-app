@@ -41,11 +41,12 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 - [x] `backend/check.sh`
 - [x] `npm ci && npm run check && npm run e2e` in `frontend/`
 - [x] `cli/scripts/check.sh` and `cli/scripts/release-check.sh`
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
 | The generated files clash with the first commit | Only `README.md` and `.gitignore` overlap; both are replaced on purpose (AC-06) |
+| CodeQL flags the template's own code | Fixed here with a regression test first: `check-dist.ts` missed `</script foo>` end tags (CodeQL `js/bad-tag-filter`) |
 | `frontend` is not a required check | `scripts/check_required_checks.py` reads the CodeQL `paths:` block in `frontend.yml` as a paths filter, so the name can't be added yet; it is added once the templates fix the check |
