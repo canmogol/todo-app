@@ -1,0 +1,91 @@
+{
+  "description": "Creating past MAX_TODOS is 409 limit_reached; a delete makes room.",
+  "settings": {
+    "MAX_TODOS": "1"
+  },
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Only one"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/todos/1"
+        },
+        "body": {
+          "id": "1",
+          "title": "Only one",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "One more"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "limit_reached",
+            "message": "The list already holds 1 to-dos, the most allowed."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "/api/todos/1"
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "One more"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/todos/2"
+        },
+        "body": {
+          "id": "2",
+          "title": "One more",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    }
+  ]
+}

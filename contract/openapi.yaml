@@ -1,0 +1,228 @@
+# The To Do API (spec 002, D-003, D-004). The examples in examples/ are the executable part of this contract: the
+# backend replays them against its handler, and the web UI and the CLI test their clients with them
+# (contract/README.md). backend/internal/api/contract_test.go checks that this file and the examples name the same
+# paths, methods and statuses; keep its layout: paths at two spaces, methods at four, status codes quoted at eight.
+openapi: 3.1.0
+info:
+  title: To Do API
+  version: 0.1.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: >-
+    Create, list, complete and delete to-dos. Single user, no authentication: the server listens on 127.0.0.1:8080 by
+    default (D-007). Every error has one shape (Error). An unknown path is 404 not_found and a method a path doesn't
+    take is 405 method_not_allowed with an Allow header, both in that shape. Browsers in ALLOWED_ORIGINS get CORS
+    headers (D-009).
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: The server is up.
+      responses:
+        "200":
+          description: Always, while the server runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    const: ok
+  /api/todos:
+    get:
+      operationId: listTodos
+      summary: Every to-do, in creation order.
+      responses:
+        "200":
+          description: The list, maybe empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [todos]
+                additionalProperties: false
+                properties:
+                  todos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Todo"
+    post:
+      operationId: createTodo
+      summary: Add a to-do; its title is trimmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTodo"
+      responses:
+        "201":
+          description: The new to-do.
+          headers:
+            Location:
+              description: /api/todos/{id} of the new to-do.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: The list holds MAX_TODOS to-dos (code limit_reached).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/MediaType"
+    options:
+      operationId: preflightTodos
+      summary: CORS preflight.
+      responses:
+        "204":
+          $ref: "#/components/responses/Preflight"
+  /api/todos/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The to-do's id, opaque to clients (D-005).
+        schema:
+          type: string
+    patch:
+      operationId: setTodoDone
+      summary: Mark a to-do done or not done.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoneChange"
+      responses:
+        "200":
+          description: The changed to-do.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          $ref: "#/components/responses/MediaType"
+    delete:
+      operationId: deleteTodo
+      summary: Remove a to-do.
+      responses:
+        "204":
+          description: Removed; no body.
+        "404":
+          $ref: "#/components/responses/NotFound"
+    options:
+      operationId: preflightTodo
+      summary: CORS preflight.
+      responses:
+        "204":
+          $ref: "#/components/responses/Preflight"
+components:
+  schemas:
+    Todo:
+      type: object
+      required: [id, title, done, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: Opaque to clients; never reused while the server runs.
+        title:
+          type: string
+          minLength: 1
+          description: Trimmed; 1 to MAX_TITLE_LENGTH (default 200) characters, no control characters.
+        done:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          description: RFC 3339, UTC (ends in Z).
+    NewTodo:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+    DoneChange:
+      type: object
+      required: [done]
+      additionalProperties: false
+      properties:
+        done:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              enum:
+                - invalid_json
+                - invalid_field
+                - unknown_field
+                - body_too_large
+                - unsupported_media_type
+                - not_found
+                - method_not_allowed
+                - limit_reached
+            message:
+              type: string
+              description: Text for a person; show it as text.
+            field:
+              type: string
+              description: The input field at fault, when there is one.
+  responses:
+    BadRequest:
+      description: The body isn't one JSON object (invalid_json), has a field the request doesn't take (unknown_field) or a field with a bad value (invalid_field).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: No to-do with that id (not_found).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooLarge:
+      description: The body is larger than MAX_BODY_BYTES (body_too_large).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    MediaType:
+      description: The Content-Type isn't application/json (unsupported_media_type).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Preflight:
+      description: >-
+        For an origin in ALLOWED_ORIGINS, Access-Control-Allow-Origin, -Methods (GET, POST, PATCH, DELETE), -Headers
+        (Content-Type) and -Max-Age; for any other origin, no CORS header.

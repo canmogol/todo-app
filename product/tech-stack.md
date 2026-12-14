@@ -41,14 +41,19 @@ The pinned versions live in the part's own files; this table says where.
 
 | What | Where | Until |
 | --- | --- | --- |
-| To-dos | In memory, behind a store interface in the backend | Phase 4 adds a file-backed store behind the same interface |
+| To-dos | In memory (`backend/internal/store`, `store.Store`) | Phase 4 adds a file-backed store behind the same interface |
+| API contract | `contract/openapi.yaml` (OpenAPI 3.1) and `contract/examples/` (D-004) | — |
 
 ## Limits
 
 | Limit | Default | Where it is set |
 | --- | --- | --- |
+| Backend listen address | `127.0.0.1:8080` (`HOST`, `PORT` 1–65535) | `backend/internal/config/` |
 | Backend read timeout | 10 s (`READ_TIMEOUT_SECONDS`, 1–300) | `backend/internal/config/` |
 | Backend header size | 16 KiB | `backend/cmd/server/main.go` |
 | Frontend JavaScript budget | 80 kB gzip | `frontend/scripts/check-dist.ts` |
 | Frontend CSS budget | 5 kB gzip | `frontend/scripts/check-dist.ts` |
-| To-do title length, request body size, item count | Set by spec 002 | `backend/internal/config/` |
+| To-do title length | 200 characters (`MAX_TITLE_LENGTH`, 1–1000) | `backend/internal/config/` |
+| Request body size | 4096 bytes (`MAX_BODY_BYTES`, 256–65536) | `backend/internal/config/` |
+| To-do count | 1000 (`MAX_TODOS`, 1–100000) | `backend/internal/config/` |
+| Browser origins | Vite dev and preview (`ALLOWED_ORIGINS`, 1–16 origins or `none`) | `backend/internal/config/` |

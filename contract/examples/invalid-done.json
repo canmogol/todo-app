@@ -1,0 +1,172 @@
+{
+  "description": "PATCH needs done as true or false and only that field.",
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Call home"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/todos/1"
+        },
+        "body": {
+          "id": "1",
+          "title": "Call home",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "done": "yes"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "invalid_field",
+            "message": "done must be true or false.",
+            "field": "done"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "invalid_field",
+            "message": "done must be true or false.",
+            "field": "done"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "done": true,
+          "title": "x"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "unknown_field",
+            "message": "The body has a field this request doesn't take.",
+            "field": "title"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "rawBody": "{"
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "invalid_json",
+            "message": "The body must be one JSON object."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "text/plain"
+        },
+        "body": {
+          "done": true
+        }
+      },
+      "response": {
+        "status": 415,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "unsupported_media_type",
+            "message": "Send the body as Content-Type: application/json."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "todos": [
+            {
+              "id": "1",
+              "title": "Call home",
+              "done": false,
+              "createdAt": "2026-12-14T09:00:00Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

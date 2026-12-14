@@ -13,6 +13,7 @@ import (
 
 	"backend/internal/api"
 	"backend/internal/config"
+	"backend/internal/store"
 )
 
 func main() {
@@ -29,8 +30,12 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	server := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           api.New(cfg.MaxNameLength),
+		Addr: cfg.Addr,
+		Handler: api.New(api.Options{
+			Store:          store.NewMemory(cfg.Limits.MaxTodos, time.Now),
+			Limits:         cfg.Limits,
+			AllowedOrigins: cfg.AllowedOrigins,
+		}),
 		ReadHeaderTimeout: cfg.ReadTimeout,
 		ReadTimeout:       cfg.ReadTimeout,
 		MaxHeaderBytes:    16 << 10,
@@ -45,7 +50,7 @@ func run(logger *slog.Logger) error {
 			logger.Error("shutdown", "error", err)
 		}
 	}()
-	logger.Info("listening", "addr", cfg.Addr)
+	logger.Info("listening", "addr", cfg.Addr, "allowedOrigins", cfg.AllowedOrigins)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

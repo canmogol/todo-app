@@ -1,0 +1,54 @@
+{
+  "description": "A body larger than MAX_BODY_BYTES is 413 body_too_large.",
+  "settings": {
+    "MAX_BODY_BYTES": "256"
+  },
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "response": {
+        "status": 413,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "body_too_large",
+            "message": "The body is larger than 256 bytes."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "rawBody": "{\"done\": true                                                                                                                                                                                                                                                                                                            }"
+      },
+      "response": {
+        "status": 413,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "body_too_large",
+            "message": "The body is larger than 256 bytes."
+          }
+        }
+      }
+    }
+  ]
+}

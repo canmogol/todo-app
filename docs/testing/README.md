@@ -10,11 +10,13 @@ Last updated: 2026-12-14
 | Layer | What | Where | Runs |
 | --- | --- | --- | --- |
 | Script tests | The checks and guards in `scripts/` against small trees and real git repositories | `scripts/tests/` | CI `common` job, every PR |
-| Backend unit | Settings and their limits, the greeting rule | `backend/internal/*/*_test.go` | CI `backend`, every PR |
-| Backend HTTP | `GET /health` and `GET /api/hello` through a real server (`httptest`) | `backend/internal/api/api_test.go` | CI `backend`, every PR |
-| Backend fuzz seeds | `FuzzGreeting`'s seeds and `testdata/fuzz/` findings, replayed by `go test` | `backend/internal/api/` | CI `backend`, every PR |
+| Backend unit | Settings: defaults, values, both ends of every range, refused values (`HOST`, `ALLOWED_ORIGINS` included) | `backend/internal/config/config_test.go` | CI `backend`, every PR |
+| Backend store | The in-memory store: order, IDs never reused, `ErrNotFound`, `ErrFull`, copies out; many goroutines at once under `-race` | `backend/internal/store/store_test.go` | CI `backend`, every PR |
+| Backend HTTP | Every route through a real server (`httptest`): create, list order, done and undo, delete, bad titles and bodies, 413, 415, 409, 404 and 405 in the error shape, CORS for allowed and other origins, common headers | `backend/internal/api/api_test.go` | CI `backend`, every PR |
+| Backend contract | Replays every request in `contract/examples/` against the real handler and matches status, named headers and JSON body; checks that `contract/openapi.yaml` and the examples name the same paths, methods and statuses | `backend/internal/api/contract_test.go` | CI `backend`, every PR |
+| Backend fuzz seeds | `FuzzCreateTodo`'s seeds and `testdata/fuzz/` findings, replayed by `go test`: any `POST /api/todos` body gets a documented status with a `Todo` or the error shape | `backend/internal/api/` | CI `backend`, every PR |
 | Backend fuzzing | Every `FuzzXxx` for 3 minutes | `.github/workflows/backend-nightly.yml` | Nightly |
-| Backend architecture | `os/exec`, `os.Getenv` and outbound `net/http` or `net.Dial` only in their own packages | `backend/internal/archtest/` | CI `backend`, every PR |
+| Backend architecture | `os/exec`, `os.Getenv` and outbound `net/http` or `net.Dial` only in their own packages; `store.NewMemory` only in `cmd/server`; `internal/store` imports no `net`, `net/http` or `encoding/json` | `backend/internal/archtest/` | CI `backend`, every PR |
 | Unit (frontend) | The page's states (result, HTTP error, unreachable API, hostile text shown as text), the response parser (with fast-check property cases), the API URL setting, the dist checks | `frontend/src/*.test.ts(x)`, `frontend/scripts/*.test.ts` (Vitest, Testing Library) | CI `frontend` job, every PR |
 | Browser (frontend) | Playwright on Chromium against `vite preview` of the production build: the result at 360, 768 and 1280 px, the error state, axe accessibility scan before and after a check, the security headers, CSP blocking an unlisted origin and inline script. The API is answered by `page.route`, so no backend or network. Screenshots and traces of failures are uploaded as the `playwright-report` artifact | `frontend/e2e/` | CI `frontend` job, every PR (unlike projects that keep browser checks manual, these run in CI) |
 | Binary | `cli/scripts/smoke.sh`: the built binary's help against `cli/testdata/golden/`, `--version`, text and JSON output, exit codes 0, 1 and 2 | `cli/scripts/` | CI `cli` jobs, every PR; each release target |
@@ -79,11 +81,11 @@ Checks that need a person or a real device, run on request, after the changes na
 | Not done | Why | Instead |
 | --- | --- | --- |
 | Backend mutation testing | No maintained Go mutation tool to pin yet | Fuzzing and the HTTP tests |
-| Backend OpenAPI contract test | The sample has two endpoints; add the contract with the first real one | HTTP tests on the responses |
+| Validating `contract/openapi.yaml` against the OpenAPI 3.1 schema, and responses against its schemas | Needs a YAML and OpenAPI library in Go; D-004 keeps the contract dependency-free | The examples are the executable contract; a test checks that the OpenAPI file names the same paths, methods and statuses |
 | WebKit and Firefox in the CI browser checks | Each adds a browser download and about a minute per run, for one page with no engine-specific code | Chromium in CI; the manual check above. Add a project in `frontend/playwright.config.ts` when the UI grows |
 | Mutation testing (Stryker) | Cheap to add, little to mutate in a one-page template | Add it nightly when the frontend has logic worth it |
-| A typed client checked against the backend's API contract | The backend templates have no API contract file yet | `parseHealth` checks the shape at runtime |
+| A typed client checked against the API contract | The contract exists (`contract/`, spec 002); the page's client comes with spec 003 | `parseHealth` checks the shape at runtime |
 | macOS and Windows builds of the CLI | Linux only for now | linux-amd64 and linux-arm64 in CI and releases |
 | Interactive (pseudo-terminal) checks | The sample CLI has no interactive screen | Add a recorded-input pseudo-terminal check with the first interactive command |
 | Mutation testing (Go CLI) | No maintained Go mutation tool fits a nightly job yet | Fuzzing nightly; unit tests on every exit path |
-| End-to-end check of the backend, the page and the CLI together | The parts don't share a contract yet | Each part's own tests; Phase 4 adds the end-to-end check (`product/roadmap.md`) |
+| End-to-end check of the backend, the page and the CLI together | The page and the CLI don't call the API yet (specs 003, 004) | Each part's contract test against `contract/examples/`; Phase 4 adds the end-to-end check (`product/roadmap.md`) |

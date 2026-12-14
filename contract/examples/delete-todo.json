@@ -1,0 +1,72 @@
+{
+  "description": "DELETE /api/todos/{id} removes a to-do; a second DELETE finds nothing.",
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Old item"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/todos/1"
+        },
+        "body": {
+          "id": "1",
+          "title": "Old item",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "/api/todos/1"
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "todos": []
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "/api/todos/1"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is no to-do with that id."
+          }
+        }
+      }
+    }
+  ]
+}
