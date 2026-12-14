@@ -72,7 +72,8 @@ test("shows what the API holds after a reload, done items in place", async ({ pa
     await field.press("Enter");
     await expect(page.getByRole("checkbox", { name: title })).toBeVisible();
   }
-  await page.getByRole("checkbox", { name: first }).check();
+  // click, not check(): the box changes only once the API answers (D-008), which check() does not wait for.
+  await page.getByRole("checkbox", { name: first }).click();
   await expect(page.getByRole("checkbox", { name: first })).toBeChecked();
 
   await page.reload();
