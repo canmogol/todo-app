@@ -1,0 +1,83 @@
+{
+  "description": "An unknown id or path is 404 not_found in the error shape.",
+  "steps": [
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/99",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "done": true
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is no to-do with that id."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "/api/todos/99"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is no to-do with that id."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/nothing"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is nothing at this path."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos/"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "There is nothing at this path."
+          }
+        }
+      }
+    }
+  ]
+}

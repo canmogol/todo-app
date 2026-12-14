@@ -1,0 +1,100 @@
+{
+  "description": "Origins in ALLOWED_ORIGINS (default the Vite dev and preview origins) get CORS headers; others get none.",
+  "steps": [
+    {
+      "request": {
+        "method": "OPTIONS",
+        "path": "/api/todos",
+        "headers": {
+          "Origin": "http://localhost:5173",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type"
+        }
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Access-Control-Allow-Origin": "http://localhost:5173",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "600",
+          "Vary": "Origin"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "OPTIONS",
+        "path": "/api/todos/1",
+        "headers": {
+          "Origin": "http://localhost:4173",
+          "Access-Control-Request-Method": "PATCH"
+        }
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Access-Control-Allow-Origin": "http://localhost:4173",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "OPTIONS",
+        "path": "/api/todos",
+        "headers": {
+          "Origin": "https://evil.example.invalid",
+          "Access-Control-Request-Method": "POST"
+        }
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "Access-Control-Allow-Origin": null,
+          "Access-Control-Allow-Methods": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos",
+        "headers": {
+          "Origin": "http://localhost:5173"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "http://localhost:5173",
+          "Access-Control-Expose-Headers": "Location",
+          "Vary": "Origin"
+        },
+        "body": {
+          "todos": []
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos",
+        "headers": {
+          "Origin": "https://evil.example.invalid"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": null
+        },
+        "body": {
+          "todos": []
+        }
+      }
+    }
+  ]
+}

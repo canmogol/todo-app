@@ -1,0 +1,20 @@
+{
+  "description": "A new server lists no to-dos.",
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "todos": []
+        }
+      }
+    }
+  ]
+}

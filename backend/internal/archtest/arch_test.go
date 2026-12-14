@@ -1,4 +1,5 @@
-// Package archtest holds the architecture test: each kind of side effect is reached from one package only.
+// Package archtest holds the architecture test: each kind of side effect is reached from one package only, the
+// handlers reach the to-dos only through store.Store, and the store knows nothing of HTTP.
 package archtest
 
 import (
@@ -8,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,6 +29,20 @@ var rules = []rule{
 	{"net/http", set("Get", "Head", "Post", "PostForm", "NewRequest", "NewRequestWithContext", "Client",
 		"DefaultClient", "Transport", "DefaultTransport"), "internal/outbound", "outbound HTTP has one owner"},
 	{"net", set("Dial", "DialTimeout", "Dialer"), "internal/outbound", "outbound connections have one owner"},
+	{"backend/internal/store", set("Memory", "NewMemory"), "cmd/server",
+		"the handlers reach the to-dos only through the store.Store interface; main picks the implementation"},
+}
+
+// ban: files under in must not import any of these packages.
+type ban struct {
+	in      string
+	imports []string
+	why     string
+}
+
+var bans = []ban{
+	{"internal/store", []string{"net", "net/http", "encoding/json", "backend/internal/api"},
+		"the store knows nothing of HTTP or JSON, so another store can replace it"},
 }
 
 func set(names ...string) map[string]bool {
@@ -77,6 +93,16 @@ func check(t *testing.T, path, rel string) []string {
 		t.Fatal(err)
 	}
 	var problems []string
+	for _, b := range bans {
+		if !strings.HasPrefix(rel, b.in+"/") {
+			continue
+		}
+		for _, imp := range file.Imports {
+			if p, _ := strconv.Unquote(imp.Path.Value); slices.Contains(b.imports, p) {
+				problems = append(problems, rel+": imports "+p+"; "+b.why)
+			}
+		}
+	}
 	for _, r := range rules {
 		if strings.HasPrefix(rel, r.owner+"/") {
 			continue
@@ -123,5 +149,27 @@ func TestTheRulesCatchAViolation(t *testing.T) {
 	}
 	if got := check(t, path, "internal/config/bad.go"); len(got) != 1 {
 		t.Fatalf("want only the os/exec problem in internal/config, got %v", got)
+	}
+}
+
+func TestTheStoreRulesCatchAViolation(t *testing.T) {
+	dir := t.TempDir()
+	handler := filepath.Join(dir, "handler.go")
+	src := "package api\n\nimport \"backend/internal/store\"\n\nvar _ = store.NewMemory\nvar _ store.Store\n"
+	if err := os.WriteFile(handler, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(t, handler, "internal/api/handler.go"); len(got) != 1 {
+		t.Fatalf("want 1 problem (NewMemory outside cmd/server), got %v", got)
+	}
+	if got := check(t, handler, "cmd/server/main.go"); len(got) != 0 {
+		t.Fatalf("cmd/server may pick the store: %v", got)
+	}
+	inStore := filepath.Join(dir, "store.go")
+	if err := os.WriteFile(inStore, []byte("package store\n\nimport _ \"net/http\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(t, inStore, "internal/store/store.go"); len(got) != 1 {
+		t.Fatalf("want the net/http problem in internal/store, got %v", got)
 	}
 }

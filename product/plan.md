@@ -12,8 +12,8 @@ Last updated: 2026-12-14
 - The **frontend** is a static page built by Vite. It calls the API at the URL set at build time (`VITE_API_URL`).
 - The **CLI** is one binary. It calls the same API at a URL from a flag or the environment.
 - The API contract is one file in the repository; the backend's tests and both clients' tests are checked against it.
-- Single user: no accounts, no sign-in. The template backend listens on every interface (`:8080`); spec 002 makes
-  localhost the default (open question there).
+- Single user: no accounts, no sign-in. The backend listens on `127.0.0.1:8080` by default (`HOST`, D-007) and
+  answers CORS only for the origins in `ALLOWED_ORIGINS` (D-009).
 
 ```text
 browser ──HTTP/JSON──┐
@@ -33,7 +33,7 @@ terminal (CLI) ──────┘
 
 | Contract | Between | Where it is defined | Checked by |
 | --- | --- | --- | --- |
-| HTTP API (to-dos, errors) | Backend, frontend, CLI | Set by spec 002 | Contract tests in each part (spec 002, 003, 004) |
+| HTTP API (to-dos, errors) | Backend, frontend, CLI | `contract/openapi.yaml` and `contract/examples/` (D-004) | `backend/internal/api/contract_test.go`; the web UI's and CLI's contract tests (spec 003, 004) |
 | CLI commands, flags, exit codes | CLI and its users | `cli/README.md`, `cli/testdata/golden/` | `cli/main_test.go`, `cli/scripts/smoke.sh` |
 | Settings (environment) | Backend and its operator | `backend/README.md` | `backend/internal/config/` tests |
 
@@ -55,6 +55,6 @@ security bug becomes a regression test.
 | Risk | Mitigation |
 | --- | --- |
 | The clients drift from the API | One contract file, tested in every part (US-4.3) |
-| The browser can't call the API (CORS, CSP `connect-src`) | Spec 003 sets the allowed origin in the backend's settings and tests it in the browser checks |
+| The browser can't call the API (CORS, CSP `connect-src`) | Spec 002 answers CORS for `ALLOWED_ORIGINS` (default the Vite origins); spec 003 points the page and its CSP at `http://127.0.0.1:8080` |
 | In-memory data is lost on restart | Accepted for Phases 1–3; Phase 4 adds a file-backed store |
 | The page outgrows the 80 kB JavaScript budget | No UI library; raise the budget only in a spec that says why |

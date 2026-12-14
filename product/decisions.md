@@ -14,6 +14,15 @@ Last updated: 2026-12-14
 | --- | --- | --- |
 | D-001 | Start from the spec-driven development templates: the common process core plus backend/go, frontend/react-vite, cli/go | Accepted |
 | D-002 | Who merges a green pull request is the `merge:` setting in `AGENTS.md`; it starts as `agent` | Accepted |
+| D-003 | The to-do API: JSON routes under `/api/todos`, `PATCH` with `{"done": bool}` to complete and undo, one error shape | Accepted |
+| D-004 | The API contract is `contract/openapi.yaml` (OpenAPI 3.1) plus example pairs in `contract/examples/` that every part replays | Accepted |
+| D-005 | To-do IDs are opaque strings from a counter | Accepted |
+| D-006 | API limits: title 200 characters, body 4096 bytes, 1000 to-dos, each in a range; a full list is 409 `limit_reached` | Accepted |
+| D-007 | The backend listens on `127.0.0.1:8080` by default, with a `HOST` setting; no authentication yet | Accepted |
+| D-008 | The web UI: hand-written client types checked by the contract examples, no optimistic updates, done items stay in place | Accepted |
+| D-009 | Browser access is CORS for `ALLOWED_ORIGINS` (default the Vite dev and preview origins), in development too; no Vite proxy | Accepted |
+| D-010 | The CLI binary is `todo`, with `undo`; every API error exits 1; `list` shows the API's IDs | Accepted |
+| D-011 | The CLI refuses plain `http://` to a host that isn't loopback unless `--insecure` is given | Accepted |
 
 ---
 
@@ -47,6 +56,123 @@ re-runs CI for nothing).
 
 **Source.** Project start, 2026-12-14. To switch, change the `merge:` line in `AGENTS.md` and amend this decision.
 
+## D-003 — The to-do API
+
+**Decision.** `GET /api/todos`, `POST /api/todos`, `PATCH /api/todos/{id}` with `{"done": true}` or `{"done": false}`,
+`DELETE /api/todos/{id}`, all JSON. Every error is `{"error": {"code", "message", "field"?}}` with a fixed set of
+codes (spec 002). Unknown paths are 404 and wrong methods 405 with `Allow`, both in the error shape.
+
+**Why.** One `PATCH` completes and undoes, so the CLI's `undo` and the page's checkbox need no second route. One error
+shape lets both clients show any refusal the same way.
+
+**Rejected.** `POST /api/todos/{id}/complete` (complete only, no undo); Go's plain-text 404 and 405 answers.
+
+**Source.** Spec 002, open question 1, 2026-12-14.
+
+## D-004 — The API contract: OpenAPI plus replayed examples
+
+**Decision.** `contract/openapi.yaml` (OpenAPI 3.1) describes the API for people and tools. `contract/examples/*.json`
+holds request and response pairs; they are the executable part: the backend replays every request against its
+handler, and the web UI and CLI parse every response and match their requests to them. A test checks that the
+examples and the OpenAPI file name the same routes and statuses.
+
+**Why.** Every part is tested against one contract (US-4.3) with no new dependency in any part.
+
+**Rejected.** An OpenAPI validator library in Go (for example kin-openapi) and generated types in the web UI (a
+dependency in two parts); examples only (no description for people and tools).
+
+**Source.** Spec 002, open question 2, 2026-12-14.
+
+## D-005 — To-do IDs are counter strings
+
+**Decision.** The store numbers to-dos `"1"`, `"2"`, … and never reuses a number while it runs. The API sends them as
+strings; clients treat them as opaque.
+
+**Why.** Short to type in the CLI, deterministic in tests. Strings leave room for another scheme in the file-backed
+store (Phase 4) without changing the contract.
+
+**Rejected.** Random UUID-like IDs (long to type, random in tests).
+
+**Source.** Spec 002, open question 3, 2026-12-14.
+
+## D-006 — API limits and the full-list status
+
+**Decision.** `MAX_TITLE_LENGTH` 200 (1–1000 characters), `MAX_BODY_BYTES` 4096 (256–65536), `MAX_TODOS` 1000
+(1–100000). A value outside its range stops the server at start. Creating past `MAX_TODOS` is 409 `limit_reached`.
+
+**Why.** Every input the network reaches is bounded, and no limit can be turned off (constitution Article VIII). 409
+says the request conflicts with the list's state, which deleting an item changes.
+
+**Rejected.** 507 Insufficient Storage (a WebDAV status, about the server's storage, not a set limit); unbounded
+settings.
+
+**Source.** Spec 002, open questions 4 and 6, 2026-12-14.
+
+## D-007 — The backend listens on localhost by default
+
+**Decision.** The default listen address is `127.0.0.1:8080`. `HOST` (an IP address or host name) and `PORT` change
+it; a container sets `HOST=0.0.0.0`.
+
+**Why.** The API has no authentication yet, so only programs on the same machine reach it unless the user chooses
+otherwise.
+
+**Rejected.** Every interface (`:8080`, the template's default); authentication now (single user, `product/mission.md`).
+
+**Source.** Spec 002, open question 5, 2026-12-14 (the user changed the draft's proposal).
+
+## D-008 — The web UI's client and updates
+
+**Decision.** The page's API client has hand-written TypeScript types; a Vitest test parses every response in
+`contract/examples/` with it. The page waits for the API's answer before it shows a change. Done items stay in place
+with a struck-through title.
+
+**Why.** No new dependency and no generated code in the bundle budget; the examples keep the types honest. Showing only
+what the API answered keeps the page and the list in step.
+
+**Rejected.** Types generated from `contract/openapi.yaml` (openapi-typescript); optimistic updates with rollback; a
+separate "Done" section.
+
+**Source.** Spec 003, open questions 1, 2 and 5, 2026-12-14.
+
+## D-009 — Browser access through CORS
+
+**Decision.** The backend answers CORS for the origins in `ALLOWED_ORIGINS`, default
+`http://localhost:5173,http://localhost:4173` (Vite dev and preview); `none` allows no browser origin, and `*` is
+refused. The page calls the backend across origins in development too; there is no Vite proxy. Spec 002 builds it.
+
+**Why.** Development takes the same path as production, so CORS problems show up early; the list is explicit, so a
+hostile page in another origin can't read the API through the user's browser.
+
+**Rejected.** An empty default (the page doesn't work until configured); a Vite dev proxy for `/api` (dev differs from
+production).
+
+**Source.** Spec 003, open questions 3 and 4, 2026-12-14.
+
+## D-010 — The CLI's name and commands
+
+**Decision.** The binary is `todo` (the release archives and `install.sh` follow). `undo` ships with `add`, `list`,
+`done` and `rm`. Every API error exits 1; usage errors exit 2. `list` prints the API's `id` as it is.
+
+**Why.** `todo` is what people type; `undo` is one `PATCH` (D-003). One exit code for API errors keeps scripts simple;
+the message says which error it was. Showing the real ID means no mapping that could point at the wrong item.
+
+**Rejected.** `to-do` (the project slug); `undo` later; a separate exit code for `not_found`; short positions in
+`list`.
+
+**Source.** Spec 004, open questions 1 to 4, 2026-12-14.
+
+## D-011 — The CLI refuses plain HTTP to other machines
+
+**Decision.** The CLI refuses an `http://` API URL whose host isn't loopback (`localhost`, `127.0.0.0/8`, `::1`) with a
+usage error, unless `--insecure` is given. `https://` works for any host.
+
+**Why.** The API has no authentication; sending the list in clear text across a network should be a choice the user
+makes on purpose.
+
+**Rejected.** Allowing it silently (the draft's proposal).
+
+**Source.** Spec 004, open question 5, 2026-12-14 (the user changed the draft's proposal).
+
 ---
 
 ## Questions and answers
@@ -54,3 +180,20 @@ re-runs CI for nothing).
 | # | Question | Answer | Why it mattered | Decision |
 | --- | --- | --- | --- | --- |
 | Q1 | Who merges green pull requests? | `merge: agent` in `AGENTS.md`, under the conditions in D-002 | Merges waited on a person | D-002 |
+| Q2 | Complete a to-do: `PATCH` with `{"done": bool}` or `POST .../complete`? | `PATCH /api/todos/{id}` with `{"done": bool}`, which also undoes | Two clients build on the routes | D-003 |
+| Q3 | Contract form: OpenAPI plus examples, OpenAPI with a validator library, or examples only? | OpenAPI 3.1 plus example pairs every part replays; no new dependency | Every part is tested against it (US-4.3) | D-004 |
+| Q4 | IDs: counter strings or random? | Opaque counter strings | IDs are typed in the CLI and shown in tests | D-005 |
+| Q5 | Defaults and ranges of the title, body and list limits? | 200 (1–1000), 4096 (256–65536), 1000 (1–100000) | Every network input is bounded | D-006 |
+| Q6 | Status when the list is full: 409 or 507? | 409 `limit_reached` | Both clients show it | D-006 |
+| Q7 | Listen on every interface or on localhost by default? | `127.0.0.1:8080`, with a `HOST` setting | No authentication yet | D-007 |
+| Q8 | Backend module path: `backend` or `github.com/canmogol/todo-app/backend`? | Keep `backend`; nothing outside the repository imports it | Import paths in every file | — |
+| Q9 | Web UI types: hand-written or generated from OpenAPI? | Hand-written, checked by the contract examples | A dev dependency and the bundle | D-008 |
+| Q10 | Web UI updates: wait for the API or optimistic? | Wait for the API | What the page shows when a request fails | D-008 |
+| Q11 | Done items: in place, struck through, or a "Done" section? | In place, struck through | The page's layout | D-008 |
+| Q12 | `ALLOWED_ORIGINS` default: Vite dev and preview origins or empty? | `http://localhost:5173,http://localhost:4173` | The page works out of the box | D-009 |
+| Q13 | Dev server: CORS against the backend or a Vite proxy? | CORS, as in production | Dev and production take one path | D-009 |
+| Q14 | CLI binary name: `to-do` or `todo`? | `todo`; archives and `install.sh` follow | What people type | D-010 |
+| Q15 | CLI `undo` now or later? | Now | One `PATCH` | D-010 |
+| Q16 | CLI exit code for API errors: 1 for all or a separate one for `not_found`? | 1 for every API error | Scripts that call the CLI | D-010 |
+| Q17 | IDs in `list`: the API's or short positions? | The API's, as they are | `done` and `rm` must hit the right item | D-010 |
+| Q18 | Plain `http://` to a non-loopback host: allow or refuse without `--insecure`? | Refuse unless `--insecure` | The list in clear text on a network | D-011 |

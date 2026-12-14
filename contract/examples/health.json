@@ -1,0 +1,20 @@
+{
+  "description": "GET /health answers while the server runs.",
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/health"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "ok"
+        }
+      }
+    }
+  ]
+}

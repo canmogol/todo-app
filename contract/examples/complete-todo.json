@@ -1,0 +1,122 @@
+{
+  "description": "PATCH /api/todos/{id} marks a to-do done, and not done again (undo).",
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/todos",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Water the plants"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/todos/1"
+        },
+        "body": {
+          "id": "1",
+          "title": "Water the plants",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "done": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "1",
+          "title": "Water the plants",
+          "done": true,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "todos": [
+            {
+              "id": "1",
+              "title": "Water the plants",
+              "done": true,
+              "createdAt": "2026-12-14T09:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PATCH",
+        "path": "/api/todos/1",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "done": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "1",
+          "title": "Water the plants",
+          "done": false,
+          "createdAt": "2026-12-14T09:00:00Z"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "todos": [
+            {
+              "id": "1",
+              "title": "Water the plants",
+              "done": false,
+              "createdAt": "2026-12-14T09:00:00Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

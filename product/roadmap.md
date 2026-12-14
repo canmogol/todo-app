@@ -17,8 +17,8 @@ Last updated: 2026-12-14
 
 ## Phase 1 — To Do API
 
-- [ ] The API creates, lists, completes and deletes to-dos as JSON, with validation and one error shape (US-1.1 to US-1.4)
-- [ ] One API contract file that the backend, the web UI and the CLI are tested against (US-4.3)
+- [x] The API creates, lists, completes and deletes to-dos as JSON, with validation and one error shape (US-1.1 to US-1.4)
+- [x] One API contract file that the backend, the web UI and the CLI are tested against (US-4.3)
 
 **Gate:** the contract test passes against the running backend; every endpoint's errors follow the error shape.
 

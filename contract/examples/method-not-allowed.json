@@ -1,0 +1,62 @@
+{
+  "description": "A method a path doesn't take is 405 method_not_allowed with Allow.",
+  "steps": [
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/api/todos"
+      },
+      "response": {
+        "status": 405,
+        "headers": {
+          "Content-Type": "application/json",
+          "Allow": "GET, POST"
+        },
+        "body": {
+          "error": {
+            "code": "method_not_allowed",
+            "message": "This path takes only GET, POST."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/todos/1"
+      },
+      "response": {
+        "status": 405,
+        "headers": {
+          "Content-Type": "application/json",
+          "Allow": "PATCH, DELETE"
+        },
+        "body": {
+          "error": {
+            "code": "method_not_allowed",
+            "message": "This path takes only PATCH, DELETE."
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/health"
+      },
+      "response": {
+        "status": 405,
+        "headers": {
+          "Content-Type": "application/json",
+          "Allow": "GET"
+        },
+        "body": {
+          "error": {
+            "code": "method_not_allowed",
+            "message": "This path takes only GET."
+          }
+        }
+      }
+    }
+  ]
+}
