@@ -75,7 +75,7 @@ Spec: `spec.md` · Status: Done · Created: 2026-12-14
 - [x] `go test -run '^$' -fuzz '^FuzzParseAnswer$' -fuzztime 1m ./internal/client`
 - [x] Common checks: script tests and the four `scripts/check_*.py`
 - [x] Manual: the built `todo` against `go -C backend run ./cmd/server`, every command in text and JSON
-- [ ] CI green
+- [x] CI green
 
 ## Risks
 

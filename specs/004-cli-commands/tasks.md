@@ -27,7 +27,7 @@ Each group leaves the project building with its tests passing. A bug fix's test 
 ## Group 4 — Docs and checks
 - [x] T014 `cli/README.md` (commands, settings, exit codes), `docs/testing/README.md` rows, `docs/threat-model.md` rows for shell-to-CLI and CLI-to-API (AC-11)
 - [x] T015 Local checks: `cli/scripts/check.sh`, `release-check.sh`, fuzzing for 1 minute, the common checks, the manual run against the backend (AC-01 to AC-11)
-- [ ] T016 CI green (AC-01 to AC-11)
+- [x] T016 CI green (AC-01 to AC-11)
 
 ## Traceability
 
